@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="commerce.css">
+  <script defer src="demo-payment.js"></script>
+  <title>Payment preview — Al Bariq</title>
+</head>
+<body>
+  <main class="payment-return demo-payment">
+    <section>
+      <p class="eyebrow" id="demoBadge">PAYMENT PREVIEW</p>
+      <h1 id="demoTitle">Secure payment preview</h1>
+      <p id="demoText">The real payment gateway is not connected yet. No payment or order will be created on this page.</p>
+      <div id="demoItems" class="demo-items"></div>
+      <p id="demoTotal" class="demo-total"></p>
+      <p id="demoResult" role="status" aria-live="polite"></p>
+      <div class="demo-actions">
+        <button class="outline-button" id="simulatePayment" type="button">Preview successful payment</button>
+        <a class="outline-button" id="returnLink" href="/">Return to the store</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

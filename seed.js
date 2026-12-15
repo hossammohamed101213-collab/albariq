@@ -1,0 +1,9 @@
+import 'dotenv/config'; import pg from 'pg';
+const db=new pg.Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.PGSSL==='require'?{rejectUnauthorized:false}:undefined});
+const perfumes={women:['Royal Patchouli','Freedom','Peony','Rosa','Iris','Crystal','Yakut','Pure','Velvet','Bloom','White','Glow','Vanora'],men:['Sky','Vano','Blue Night','Aman','Royal Amber','Aseel','Zafran','Terra','Red Wood','Wave','Ocean','Ember'],unisex:['River','Elegante','Oud Mood','Ofuq','Bidayah','Amber','Pure Vanilla','Aura','Voira','Vanilya','Royal Oud','Orman','Bella','Signature']};
+const home={air:['Bukhoor','Fresh Vanilla','Crest','Lime'],spray:['Vanora','Dukhoon','Sweet','Vanilya','Glow'],mokh:['Vanilya','Coco','Glow'],oud:['Majlis Oud','Royal Oud','Ember Oud','Amber Oud'],lotion:['Vanilla','Coconut']};
+const image={women:'b_women.webp',men:'m_man.webp',unisex:'m_unisex.webp',air:'o_air_bukhoor.webp',spray:'m_spray.webp',mokh:'m_drops.webp',oud:'m_oud.webp',lotion:'s_pedestal.webp'};
+const slug=(n,c)=> (c+'-'+n).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+try{for(const [category,names] of Object.entries({...perfumes,...home})){for(const name of names){await db.query('INSERT INTO products(sku,name_en,category,image) VALUES($1,$2,$3,$4) ON CONFLICT(sku) DO NOTHING',[slug(name,category),name,category,image[category]])}}
+ for(const [name,category,img] of [['Dehn Al Oud','oud','c_dehn.webp'],['Royal Bokhour','bokhour','c_bokhour.webp'],['Cambodian Oud','oud','c_cambodian.webp']])await db.query('INSERT INTO products(sku,name_en,category,image) VALUES($1,$2,$3,$4) ON CONFLICT(sku) DO NOTHING',[slug(name,category),name,category,img]);
+ console.log('Catalog seeded. Prices remain unset and stock remains zero until entered in admin.')}finally{await db.end()}

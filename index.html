@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100b09">
+  <meta name="description" content="Al Bariq Oud & Bokhour — Arabian perfumes, oud and home fragrance from Sharjah.">
+  <title>Al Bariq Oud & Bokhour | The Art of Arabian Fragrance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Poppins:wght@300;400;500&family=Amiri:wght@400;700&family=Tajawal:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="commerce.css">
+  <script defer src="app.js"></script>
+  <script defer src="commerce.js"></script>
+</head>
+<body>
+  <div class="utility-bar" id="top">
+    <button class="cart-trigger" id="cartOpen" type="button" aria-label="Open cart">Bag <span id="cartCount">0</span></button>
+    <button class="text-control" id="lang" type="button" aria-label="Switch language">العربية</button>
+    <a class="utility-link location-link" href="https://google.com/maps/search/?api=1&query=Al+Yousifi+Twin+Towers+Al+Majaz+2+Sharjah" target="_blank" rel="noreferrer" aria-label="Location">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span data-i18n="location">Location</span>
+    </a>
+    <a class="utility-link" href="https://wa.me/971552176976" target="_blank" rel="noreferrer" aria-label="WhatsApp">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.7a8.5 8.5 0 0 1-12.6 7.4L3 20l1-4.7a8.5 8.5 0 1 1 16.5-3.6Z"/><path d="M8 8.2c.5 2.7 2.5 4.7 5.3 5.5l1.4-1.3 2.1 1c-.2 1.2-1.2 2-2.5 2-3.9 0-7.6-3.6-7.6-7.4 0-1.3.8-2.2 2-2.5l1 2.1L8 8.2Z"/></svg><span>WhatsApp</span>
+    </a>
+    <button class="icon-control" id="theme" type="button" aria-label="Switch to light mode" title="Switch theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="sr-only" data-i18n="lightMode">Light mode</span></button>
+  </div>
+
+  <header class="site-header" id="siteHeader">
+    <a class="brand" href="#top" aria-label="Al Bariq home"><img src="https://albariq.ae/images/markGold.webp" alt="Al Bariq"></a>
+    <button class="menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-label="Open menu"><span></span><span></span></button>
+    <nav class="main-nav" id="mainNav" aria-label="Main">
+      <a href="#perfumes" data-i18n="navPerfumes">PERFUMES</a>
+      <a href="#signature" data-i18n="navOud">OUD &amp; BOKHOUR</a>
+      <a href="#home-body" data-i18n="navHome">HOME &amp; BODY</a>
+      <a href="#gifts" data-i18n="navGifts">GIFTS</a>
+      <a href="#boutique" data-i18n="navBoutique">BOUTIQUE</a>
+    </nav>
+  </header>
+  <aside id="cartDrawer" class="cart-drawer" aria-hidden="true">
+    <div class="cart-head"><h2 id="cartTitle">Your bag</h2><button type="button" id="cartClose" aria-label="Close">×</button></div>
+    <div id="cartItems"></div><div class="cart-total"><span id="subtotalLabel">Subtotal</span><strong id="cartSubtotal">AED 0.00</strong></div>
+    <button type="button" id="checkoutOpen" class="outline-button">Checkout</button>
+  </aside>
+  <div id="checkoutModal" class="checkout-modal" aria-hidden="true">
+      <form id="checkoutForm" class="checkout-panel">
+      <button type="button" id="checkoutClose" class="modal-close">×</button>
+      <h2 id="checkoutTitle">Delivery details</h2>
+        <label>Name<input name="name" required maxlength="120" autocomplete="name"></label>
+        <label>Email<input name="email" type="email" required maxlength="254" autocomplete="email"></label>
+        <label>Phone<input name="phone" required maxlength="20" pattern="[+0-9 ()-]{7,20}" autocomplete="tel" placeholder="+971"></label>
+      <label>Emirate<select name="emirate" required><option value="">Choose emirate</option><option value="Abu Dhabi">Abu Dhabi</option><option value="Ajman">Ajman</option><option value="Dubai">Dubai</option><option value="Fujairah">Fujairah</option><option value="Ras Al Khaimah">Ras Al Khaimah</option><option value="Sharjah">Sharjah</option><option value="Umm Al Quwain">Umm Al Quwain</option></select></label>
+        <label>Address<textarea name="address" required maxlength="500" autocomplete="street-address"></textarea></label>
+        <label>Notes<textarea name="notes" maxlength="1000"></textarea></label>
+      <p id="checkoutError" role="alert"></p><button class="outline-button" type="submit" id="payButton">Continue to secure payment</button>
+    </form>
+  </div>
+  <div id="storeNotice" class="store-notice" role="status"></div>
+
+  <main>
+    <section class="hero" aria-label="Featured">
+      <div class="hero-slides" id="heroSlides"></div>
+      <div class="hero-copy" id="heroCopy" aria-live="polite"></div>
+      <div class="hero-controls">
+        <button class="slide-arrow" id="prev" type="button" aria-label="Previous slide">‹</button>
+        <div class="slide-dots" id="dots" role="tablist" aria-label="Featured slides"></div>
+        <button class="slide-arrow" id="next" type="button" aria-label="Next slide">›</button>
+        <span class="slide-count" id="count">01 / 03</span>
+      </div>
+      <a class="discover-link" href="#worlds"><span data-i18n="discover">DISCOVER</span><span aria-hidden="true">↓</span></a>
+    </section>
+
+    <section class="worlds" id="worlds" aria-label="Collections"></section>
+
+    <section class="manifesto section-pad">
+      <span class="eyebrow" data-i18n="manifestoLabel">AL BARIQ. A STORY OF HERITAGE, TOLD THROUGH FRAGRANCE.</span>
+      <p data-i18n="manifesto">In Arabian culture, fragrance was never just a scent. It is hospitality, elegance and identity, and every person carries a presence of their own.</p>
+      <span class="manifesto-mark">✦</span>
+    </section>
+
+    <section class="signature section-pad" id="signature">
+      <div class="section-heading">
+        <span class="eyebrow" data-i18n="signatureLabel">THE SIGNATURE COLLECTION</span>
+        <h2 data-i18n="signatureTitle">PIECES OF DISTINCTION</h2>
+        <span class="heading-rule"></span>
+      </div>
+      <div class="signature-grid" id="sigGrid"></div>
+    </section>
+
+    <section class="spotlight">
+      <div class="spotlight-image"><img src="https://albariq.ae/images/s_arc.webp" alt="Rosa by Al Bariq" loading="lazy"></div>
+      <div class="spotlight-copy">
+        <span class="eyebrow" data-i18n="rosaType">EAU DE PARFUM</span>
+        <h2 data-i18n="rosaName">ROSA</h2>
+        <p data-i18n="rosaStory">Rose on a warm Eastern soul, in ruby glass crowned in gold. A diamond-cut bottle, a gold crown and our calligraphy seal on polished gold. Our signature perfume, and the gift our customers return for.</p>
+        <div class="scent-notes"><span><small data-i18n="topNotes">TOP</small><b data-i18n="topNotesValue">Rose, peony</b></span><span><small data-i18n="heartNotes">HEART</small><b data-i18n="heartNotesValue">Soft fruits</b></span><span><small data-i18n="baseNotes">BASE</small><b data-i18n="baseNotesValue">Musk, woods</b></span></div>
+        <button class="outline-button add-cart" id="rosaBtn" type="button" data-add="women-rosa" data-i18n="addToBag">ADD TO BAG</button>
+      </div>
+    </section>
+
+    <section class="craft section-pad">
+      <div class="section-heading">
+        <span class="eyebrow" data-i18n="craftLabel">THE WORLD OF AL BARIQ</span>
+        <h2 data-i18n="craftTitle">CRAFTED WITH PATIENCE</h2>
+      </div>
+      <div class="craft-grid">
+        <article class="craft-card"><img src="https://albariq.ae/images/m_oud.webp" alt="Oud and amber" loading="lazy"><div><span>01</span><h3 data-i18n="craft1Title">OUD AND AMBER</h3><p data-i18n="craft1Text">Hand-selected agarwood and warm amber, at the heart of our blends.</p></div></article>
+        <article class="craft-card"><img src="https://albariq.ae/images/m_drops.webp" alt="Concentrated oils" loading="lazy"><div><span>02</span><h3 data-i18n="craft2Title">CONCENTRATED OILS</h3><p data-i18n="craft2Text">Rich concentrations, so a single drop stays with you through the day.</p></div></article>
+        <article class="craft-card"><img src="https://albariq.ae/images/m_spray.webp" alt="Lasting presence" loading="lazy"><div><span>03</span><h3 data-i18n="craft3Title">LASTING PRESENCE</h3><p data-i18n="craft3Text">Perfumes made to be noticed when you enter, and remembered after you leave.</p></div></article>
+      </div>
+    </section>
+
+    <section class="perfumes section-pad" id="perfumes">
+      <div class="section-heading">
+        <span class="eyebrow" data-i18n="perfumeCount">THIRTY-NINE PERFUMES</span>
+        <h2 data-i18n="perfumeTitle">THE PERFUME COLLECTION</h2>
+        <p data-i18n="perfumeIntro">Three collections, each with its own bottle.</p>
+      </div>
+      <div class="tabs" id="pTabs" role="tablist" aria-label="Perfume collections"></div>
+      <div class="product-grid" id="pGrid"></div>
+    </section>
+
+    <section class="home-body section-pad" id="home-body">
+      <div class="section-heading">
+        <span class="eyebrow" data-i18n="homeLabel">FOR THE HOME AND BODY</span>
+        <h2 data-i18n="homeTitle">AL BARIQ AT HOME</h2>
+        <p data-i18n="homeIntro">Air fresheners, sprays, mokhamrya, oud and lotion, with the same Al Bariq scents.</p>
+      </div>
+      <div class="tabs tabs-wrap" id="oTabs" role="tablist" aria-label="Home and body categories"></div>
+      <div class="product-grid home-grid" id="oGrid"></div>
+    </section>
+
+    <section class="gift-section" id="gifts">
+      <img src="https://albariq.ae/images/m_gift.webp" alt="Al Bariq gift packaging" loading="lazy">
+      <div class="gift-shade"></div>
+      <div class="gift-copy"><span class="eyebrow" data-i18n="giftLabel">THE ART OF GIFTING</span><h2 data-i18n="giftTitle">A GIFT THAT STAYS IN MEMORY</h2><p data-i18n="giftText">Every order is wrapped in Al Bariq gift packaging. Tell us who it is for, and we will compose a set of perfume, oud oil and bokhour.</p><a class="outline-button" id="giftBtn" href="https://wa.me/971552176976" target="_blank" rel="noreferrer" data-i18n="giftCta">COMPOSE A GIFT</a></div>
+    </section>
+
+    <section class="boutique section-pad" id="boutique">
+      <div class="section-heading"><span class="eyebrow" data-i18n="visitLabel">VISIT US</span><h2 data-i18n="boutiqueTitle">THE BOUTIQUE</h2></div>
+      <div class="boutique-grid">
+        <div class="boutique-image"><img src="https://albariq.ae/images/m_burner.webp" alt="An Arabian incense burner" loading="lazy"><div class="boutique-stamp">البارق</div></div>
+        <div class="boutique-details">
+          <div class="detail-block"><span class="eyebrow" data-i18n="addressLabel">ADDRESS</span><p data-i18n="address">Shop 9, Al Yousifi Twin Towers<br>Al Majaz 2, Sharjah, UAE</p><a class="text-arrow" href="https://google.com/maps/search/?api=1&query=Al+Yousifi+Twin+Towers+Al+Majaz+2+Sharjah" target="_blank" rel="noreferrer"><span data-i18n="directions">GET DIRECTIONS</span> ↗</a></div>
+          <div class="detail-block"><span class="eyebrow" data-i18n="phoneLabel">PHONE &amp; WHATSAPP</span><a href="tel:+971552176976">+971 55 217 6976</a></div>
+          <div class="detail-block"><span class="eyebrow" data-i18n="emailLabel">EMAIL</span><a href="mailto:albariqoudbukhour@gmail.com">albariqoudbukhour@gmail.com</a></div>
+      <form class="contact-form" id="contactForm" method="post">
+            <h3 data-i18n="contactTitle">WRITE TO US</h3>
+            <label><span data-i18n="nameLabel">NAME</span><input name="name" required maxlength="120" autocomplete="name" placeholder="Your name"></label>
+            <label><span data-i18n="mobileLabel">MOBILE NUMBER</span><input name="phone" required maxlength="20" pattern="[+0-9 ()-]{7,20}" autocomplete="tel" inputmode="tel" placeholder="+971"></label>
+            <label><span data-i18n="subjectLabel">SUBJECT</span><select name="topic"><option value="product" data-i18n="topicProduct">Product question</option><option value="gift" data-i18n="topicGift">Gifts and occasions</option><option value="help" data-i18n="topicHelp">Help choosing a perfume</option></select></label>
+            <label><span data-i18n="messageLabel">MESSAGE</span><textarea name="message" required maxlength="1000" rows="3" placeholder="How may we help?"></textarea></label>
+            <button class="outline-button" type="submit" data-i18n="sendMessage">SEND MESSAGE</button>
+            <p class="form-note" id="fnote" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-brand"><img src="https://albariq.ae/images/fullGold.webp" alt="Al Bariq Oud & Bokhour"><p data-i18n="footerStory">Arabian perfumes, oud and bokhour, from our boutique in Sharjah.</p></div>
+    <div class="footer-column"><h3 data-i18n="footerCollections">COLLECTIONS</h3><a href="#perfumes" data-i18n="navPerfumes">Perfumes</a><a href="#signature" data-i18n="navOud">Oud &amp; Bokhour</a><a href="#home-body" data-i18n="navHome">Home &amp; Body</a><a href="#gifts" data-i18n="navGifts">Gifts</a></div>
+    <div class="footer-column"><h3 data-i18n="footerHouse">THE HOUSE</h3><a href="#top" data-i18n="storyLink">Our story</a><a href="#boutique" data-i18n="navBoutique">Boutique</a><a href="https://wa.me/971552176976" target="_blank" rel="noreferrer">WhatsApp</a></div>
+    <div class="footer-column"><h3 data-i18n="footerContact">CONTACT</h3><a href="tel:+971552176976">+971 55 217 6976</a><a href="mailto:albariqoudbukhour@gmail.com">albariqoudbukhour@gmail.com</a><span data-i18n="footerAddress">Al Majaz 2, Sharjah</span></div>
+    <div class="footer-bottom"><span>© <span id="year"></span> <span data-i18n="copyright">Al Bariq Oud &amp; Bokhour. All rights reserved.</span></span><a href="#top" data-i18n="backTop">Back to top ↑</a></div>
+  </footer>
+  <a class="floating-whatsapp" href="https://wa.me/971552176976" target="_blank" rel="noreferrer" aria-label="WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.7a8.5 8.5 0 0 1-12.6 7.4L3 20l1-4.7a8.5 8.5 0 1 1 16.5-3.6Z"/><path d="M8 8.2c.5 2.7 2.5 4.7 5.3 5.5l1.4-1.3 2.1 1c-.2 1.2-1.2 2-2.5 2-3.9 0-7.6-3.6-7.6-7.4 0-1.3.8-2.2 2-2.5l1 2.1L8 8.2Z"/></svg></a>
+</body>
+</html>
