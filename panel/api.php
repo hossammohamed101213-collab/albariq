@@ -115,6 +115,51 @@ function clear_failed_attempts(array &$data): void {
     }
 }
 
+function is_action_rate_limited(array &$data, string $bucket, int $maxAttempts = 10, int $windowSeconds = 600): bool {
+    $ip = get_client_ip();
+    $now = time();
+    if (!isset($data['rate_limits']) || !is_array($data['rate_limits'])) {
+        $data['rate_limits'] = [];
+    }
+    $key = $bucket . ':' . $ip;
+    $entry = $data['rate_limits'][$key] ?? ['count' => 0, 'reset_at' => $now + $windowSeconds];
+    if (($entry['reset_at'] ?? 0) <= $now) {
+        $entry = ['count' => 0, 'reset_at' => $now + $windowSeconds];
+    }
+    if ((int)$entry['count'] >= $maxAttempts) {
+        return true;
+    }
+    $entry['count'] = (int)$entry['count'] + 1;
+    $data['rate_limits'][$key] = $entry;
+    if (count($data['rate_limits']) > 500) {
+        foreach ($data['rate_limits'] as $k => $v) {
+            if (($v['reset_at'] ?? 0) <= $now) unset($data['rate_limits'][$k]);
+        }
+    }
+    save_panel_data($data);
+    return false;
+}
+
+function is_safe_public_https_url(string $url): bool {
+    $parts = parse_url($url);
+    if (!is_array($parts) || strtolower((string)($parts['scheme'] ?? '')) !== 'https') {
+        return false;
+    }
+    $host = strtolower((string)($parts['host'] ?? ''));
+    if ($host === '' || $host === 'localhost' || str_ends_with($host, '.local') || str_ends_with($host, '.internal')) {
+        return false;
+    }
+    $ip = filter_var($host, FILTER_VALIDATE_IP) ? $host : gethostbyname($host);
+    if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
+        return false;
+    }
+    // Reject private, reserved, loopback, and link-local ranges (SSRF guard)
+    if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+        return false;
+    }
+    return true;
+}
+
 function ensure_csrf(): string {
     if (empty($_SESSION['csrf_token'])) {
         $_SESSION['csrf_token'] = bin2hex(random_bytes(24));
@@ -192,7 +237,8 @@ function wc_request(array $data, string $method, string $endpoint, ?array $body 
     curl_close($ch);
 
     if ($errno !== 0) {
-        return ['ok' => false, 'status' => 502, 'error' => 'Connection error: ' . $err];
+        error_log('Al Bariq WC connection error: errno=' . $errno);
+        return ['ok' => false, 'status' => 502, 'error' => 'Upstream connection error. Please try again.'];
     }
 
     $decoded = is_string($raw) ? json_decode($raw, true) : null;
@@ -313,20 +359,27 @@ switch ($action) {
             json_response(['ok' => false, 'error' => 'Method not allowed'], 405);
         }
         require_csrf();
+        if (is_rate_limited($data)) {
+            json_response(['ok' => false, 'error' => 'Too many attempts. Please wait 5 minutes.'], 429);
+        }
         $body = read_json_body();
         $current = (string)($body['current_password'] ?? '');
         $newPass = (string)($body['new_password'] ?? '');
         if (!password_verify($current, (string)$data['admin_pass_hash'])) {
+            record_failed_attempt($data);
             json_response(['ok' => false, 'error' => 'Current password is incorrect.'], 400);
         }
         if (strlen($newPass) < 6) {
             json_response(['ok' => false, 'error' => 'New password must be at least 6 characters.'], 400);
         }
+        clear_failed_attempts($data);
         $data['admin_pass_hash'] = password_hash($newPass, PASSWORD_DEFAULT);
         if (!save_panel_data($data)) {
             json_response(['ok' => false, 'error' => 'Could not save new password.'], 500);
         }
-        json_response(['ok' => true]);
+        session_regenerate_id(true);
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(24));
+        json_response(['ok' => true, 'csrf' => $_SESSION['csrf_token']]);
     }
 
     case 'save_wc_settings': {
@@ -342,8 +395,8 @@ switch ($action) {
         if ($storeUrl === '' || $ck === '' || $cs === '') {
             json_response(['ok' => false, 'error' => 'Store URL, Consumer Key, and Consumer Secret are all required.'], 400);
         }
-        if (!preg_match('#^https?://#i', $storeUrl)) {
-            json_response(['ok' => false, 'error' => 'Store URL must start with https://'], 400);
+        if (!is_safe_public_https_url($storeUrl)) {
+            json_response(['ok' => false, 'error' => 'Store URL must be a valid public https:// address.'], 400);
         }
         $data['wc_store_url'] = $storeUrl;
         $data['wc_consumer_key'] = $ck;
@@ -519,7 +572,11 @@ switch ($action) {
             $allowed['meta_data'] = $meta;
         }
         if (!empty($body['image_url'])) {
-            $allowed['images'] = [['src' => trim((string)$body['image_url'])]];
+            $imgUrl = trim((string)$body['image_url']);
+            if (!preg_match('#^https://#i', $imgUrl)) {
+                json_response(['ok' => false, 'error' => 'Image URL must start with https://'], 400);
+            }
+            $allowed['images'] = [['src' => $imgUrl]];
         }
         $res = wc_request($data, 'PUT', 'products/' . $id, $allowed);
         if (!$res['ok']) {
@@ -561,7 +618,11 @@ switch ($action) {
             $payload['categories'] = array_map(static fn($cid) => ['id' => (int)$cid], $body['categories']);
         }
         if (!empty($body['image_url'])) {
-            $payload['images'] = [['src' => trim((string)$body['image_url'])]];
+            $imgUrl = trim((string)$body['image_url']);
+            if (!preg_match('#^https://#i', $imgUrl)) {
+                json_response(['ok' => false, 'error' => 'Image URL must start with https://'], 400);
+            }
+            $payload['images'] = [['src' => $imgUrl]];
         }
         $meta = [];
         foreach (['name_ar' => '_albariq_name_ar', 'name_en' => '_albariq_name_en', 'desc_ar' => '_albariq_desc_ar', 'desc_en' => '_albariq_desc_en', 'notes_en' => '_albariq_notes_en', 'notes_ar' => '_albariq_notes_ar'] as $inKey => $metaKey) {
@@ -758,11 +819,11 @@ switch ($action) {
         }
         $prev = is_array($data['integrations'][$id] ?? null) ? $data['integrations'][$id] : [];
         $defaultStatus = ($id === 'paymennt') ? 'pendingKeys' : 'connected';
-        $data['integrations'][$id] = [
+        $data['integrations'][$id] = array_merge($prev, [
             'connected' => $connected,
             'status_key' => $prev['status_key'] ?? $defaultStatus,
             'updated_at' => gmdate('c'),
-        ];
+        ]);
         if (!save_panel_data($data)) {
             json_response(['ok' => false, 'error' => 'Could not save integration state.'], 500);
         }
@@ -1156,12 +1217,16 @@ switch ($action) {
             'image/webp' => 'webp',
             'image/gif'  => 'gif',
         ];
-        if (!isset($mimeMap[$mime])) {
-            json_response(['ok' => false, 'error' => 'Only JPG, PNG, WebP, or GIF images are allowed.'], 400);
+        if (!isset($mimeMap[$mime]) || @getimagesize($file['tmp_name']) === false) {
+            json_response(['ok' => false, 'error' => 'Only valid JPG, PNG, WebP, or GIF images are allowed.'], 400);
         }
         $uploadDir = __DIR__ . '/uploads';
         if (!is_dir($uploadDir) && !@mkdir($uploadDir, 0755, true)) {
             json_response(['ok' => false, 'error' => 'Could not create uploads directory.'], 500);
+        }
+        $htaccessPath = $uploadDir . '/.htaccess';
+        if (!file_exists($htaccessPath)) {
+            @file_put_contents($htaccessPath, "Options -Indexes -ExecCGI\n<FilesMatch \"\\.(php|phtml|php3|php4|php5|php7|php8|phar|pl|py|cgi|sh)$\">\n    Require all denied\n</FilesMatch>\n");
         }
         $filename = 'abq_' . gmdate('Ymd_His') . '_' . bin2hex(random_bytes(5)) . '.' . $mimeMap[$mime];
         $dest = $uploadDir . '/' . $filename;
@@ -1169,7 +1234,9 @@ switch ($action) {
             json_response(['ok' => false, 'error' => 'Failed to save uploaded image.'], 500);
         }
         $scheme = $isHttps ? 'https' : 'http';
-        $host = $_SERVER['HTTP_HOST'] ?? 'albariq.ae';
+        $rawHost = (string)($_SERVER['HTTP_HOST'] ?? 'albariq.ae');
+        $host = preg_replace('/[^a-zA-Z0-9.\-:]/', '', $rawHost);
+        if ($host === '') $host = 'albariq.ae';
         $basePath = rtrim(str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/panel/api.php'))), '/');
         $url = $scheme . '://' . $host . $basePath . '/uploads/' . $filename;
         json_response(['ok' => true, 'url' => $url, 'filename' => $filename]);
@@ -1210,6 +1277,9 @@ switch ($action) {
         if ($method !== 'POST') {
             json_response(['ok' => false, 'error' => 'Method not allowed'], 405);
         }
+        if (is_action_rate_limited($data, 'review', 10, 600)) {
+            json_response(['ok' => false, 'error' => 'Too many submissions. Please try again later.'], 429);
+        }
         $body = read_json_body();
         $name = trim((string)($body['name'] ?? ''));
         $comment = trim((string)($body['comment'] ?? ''));
@@ -1229,6 +1299,9 @@ switch ($action) {
             'created_at' => gmdate('c'),
         ];
         array_unshift($data['reviews'], $entry);
+        if (count($data['reviews']) > 500) {
+            $data['reviews'] = array_slice($data['reviews'], 0, 500);
+        }
         if (!save_panel_data($data)) {
             json_response(['ok' => false, 'error' => 'Could not save review.'], 500);
         }
@@ -1238,6 +1311,9 @@ switch ($action) {
     case 'submit_complaint': {
         if ($method !== 'POST') {
             json_response(['ok' => false, 'error' => 'Method not allowed'], 405);
+        }
+        if (is_action_rate_limited($data, 'complaint', 10, 600)) {
+            json_response(['ok' => false, 'error' => 'Too many submissions. Please try again later.'], 429);
         }
         $body = read_json_body();
         $name = trim((string)($body['name'] ?? ''));
@@ -1257,6 +1333,9 @@ switch ($action) {
             'created_at' => gmdate('c'),
         ];
         array_unshift($data['complaints'], $entry);
+        if (count($data['complaints']) > 500) {
+            $data['complaints'] = array_slice($data['complaints'], 0, 500);
+        }
         if (!save_panel_data($data)) {
             json_response(['ok' => false, 'error' => 'Could not save complaint.'], 500);
         }
@@ -1383,6 +1462,9 @@ switch ($action) {
 
     case 'customer_orders': {
         if ($method !== 'POST') json_response(['ok' => false, 'error' => 'Method not allowed'], 405);
+        if (is_action_rate_limited($data, 'order_lookup', 10, 600)) {
+            json_response(['ok' => false, 'error' => 'Too many lookup attempts. Please wait a few minutes.'], 429);
+        }
         $body = read_json_body();
         $rawPhone = preg_replace('/\D+/', '', (string)($body['phone'] ?? ''));
         if (strlen($rawPhone) < 8) json_response(['ok' => false, 'error' => 'Enter a valid UAE phone number.'], 400);
@@ -1412,6 +1494,9 @@ switch ($action) {
         if ($method !== 'POST') {
             json_response(['ok' => false, 'error' => 'Method not allowed'], 405);
         }
+        if (is_action_rate_limited($data, 'checkout', 12, 600)) {
+            json_response(['ok' => false, 'error' => 'Too many checkout attempts. Please wait a few minutes.'], 429);
+        }
         $body = read_json_body();
         $name = trim((string)($body['name'] ?? ''));
         $phone = trim((string)($body['phone'] ?? ''));
@@ -1431,16 +1516,54 @@ switch ($action) {
             json_response(['ok' => false, 'error' => 'Missing required checkout fields.'], 400);
         }
         $lineItems = [];
-        $subtotal = 0.0;
+        $requestedIds = [];
+        $qtyById = [];
         foreach ($items as $it) {
+            if (!is_array($it)) continue;
             $pid = (int)($it['id'] ?? 0);
-            $qty = max(1, (int)($it['qty'] ?? 1));
-            $price = max(0.0, (float)($it['price'] ?? 0));
-            $subtotal += $price * $qty;
-            if ($pid > 0) $lineItems[] = ['product_id' => $pid, 'quantity' => $qty];
+            $qty = (int)($it['qty'] ?? 0);
+            if ($pid <= 0 || $qty < 1 || $qty > 50) {
+                json_response(['ok' => false, 'error' => 'Invalid product or quantity (1-50).'], 400);
+            }
+            $requestedIds[$pid] = $pid;
+            $qtyById[$pid] = ($qtyById[$pid] ?? 0) + $qty;
+            if ($qtyById[$pid] > 50) {
+                json_response(['ok' => false, 'error' => 'Maximum quantity per product is 50.'], 400);
+            }
         }
-        if (empty($lineItems)) {
+        if (empty($requestedIds)) {
             json_response(['ok' => false, 'error' => 'No valid cart items.'], 400);
+        }
+        // SECURITY FIX: Always compute subtotal server-side from authoritative WooCommerce prices (never trust client price!)
+        $prodRes = wc_request($data, 'GET', 'products', null, [
+            'include' => implode(',', array_values($requestedIds)),
+            'per_page' => count($requestedIds),
+            'status' => 'publish',
+        ]);
+        if (!$prodRes['ok'] || !is_array($prodRes['data'])) {
+            json_response(['ok' => false, 'error' => 'Could not verify product prices. Please retry.'], 502);
+        }
+        $subtotal = 0.0;
+        $foundCount = 0;
+        foreach ($prodRes['data'] as $p) {
+            $pid = (int)($p['id'] ?? 0);
+            if (!isset($qtyById[$pid])) continue;
+            $stockStatus = (string)($p['stock_status'] ?? 'instock');
+            if ($stockStatus === 'outofstock') {
+                json_response(['ok' => false, 'error' => 'One or more products are currently out of stock.'], 409);
+            }
+            $rawPrice = ($p['price'] !== '' && $p['price'] !== null) ? $p['price'] : ($p['regular_price'] ?? '');
+            $unitPrice = (float)$rawPrice;
+            if ($unitPrice <= 0) {
+                json_response(['ok' => false, 'error' => 'One or more products do not have a confirmed price yet.'], 409);
+            }
+            $qty = $qtyById[$pid];
+            $subtotal += $unitPrice * $qty;
+            $lineItems[] = ['product_id' => $pid, 'quantity' => $qty];
+            $foundCount++;
+        }
+        if ($foundCount !== count($qtyById) || empty($lineItems)) {
+            json_response(['ok' => false, 'error' => 'Some cart items are no longer available.'], 409);
         }
         $s = is_array($data['store_settings'] ?? null) ? $data['store_settings'] : [];
         $threshold = (float)($s['free_shipping_threshold'] ?? 500);
