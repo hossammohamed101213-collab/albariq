@@ -111,7 +111,7 @@ function applyLanguage(){
 }
 function renderHero(){
   const slides=t('heroSlides');
-  document.querySelector('#heroSlides').innerHTML=slides.map((s,i)=>`<div class="hero-slide ${i===activeSlide?'active':''}" data-slide="${i}"><img src="${ASSET+s.image}" alt="${s.alt}" ${i===0?'fetchpriority="high"':'loading="lazy'}></div>`).join('');
+  document.querySelector('#heroSlides').innerHTML=slides.map((s,i)=>`<div class="hero-slide ${i===activeSlide?'active':''}" data-slide="${i}"><img src="${ASSET+s.image}" alt="${s.alt}" ${i===0?'fetchpriority="high"':'loading="eager"'}></div>`).join('');
   const s=slides[activeSlide]; const copyEl=document.querySelector('#heroCopy');
   copyEl.classList.add('changing');
   window.setTimeout(()=>{copyEl.innerHTML=`<span class="eyebrow">${s.eyebrow}</span><h1>${s.title}</h1><p>${s.text}</p><a class="hero-cta" href="${s.href}" ${s.href.startsWith('http')?'target="_blank" rel="noreferrer"':''}>${s.cta}</a>`;copyEl.classList.remove('changing')},130);
