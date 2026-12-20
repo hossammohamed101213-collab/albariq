@@ -76,6 +76,26 @@ test('panel/api.php: public endpoints enforce rate limiting and cap data.json gr
   assert.match(php, /count\(\$data\['complaints'\]\)\s*>\s*500/);
 });
 
+test('panel/api.php: public_checkout creates unpaid orders as pending (regression)', () => {
+  const php = read('panel/api.php');
+  const idx = php.indexOf("case 'public_checkout':");
+  assert.ok(idx > -1);
+  const block = php.slice(idx);
+  assert.match(block, /'status'\s*=>\s*'pending'/);
+  assert.doesNotMatch(block, /'status'\s*=>\s*'processing'/);
+});
+
+test('panel/api.php: customer_orders requires both order_number and full UAE phone match (regression)', () => {
+  const php = read('panel/api.php');
+  const idx = php.indexOf("case 'customer_orders':");
+  assert.ok(idx > -1);
+  const block = php.slice(idx, idx + 1800);
+  assert.match(block, /\$body\['order_number'\]/);
+  assert.match(block, /hash_equals\(\$orderNumber,\s*\$num\)/);
+  assert.match(block, /hash_equals\(substr\(\$p1,\s*-9\),\s*\$normPhone\)/);
+  assert.doesNotMatch(block, /substr\(\$rawPhone,\s*-8\)/);
+});
+
 test('server.js: Paymennt webhook checks amount & currency match and bounds authFailures', () => {
   const srv = read('server.js');
   assert.match(srv, /amount_mismatch_review/);

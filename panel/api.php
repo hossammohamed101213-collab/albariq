@@ -1467,17 +1467,29 @@ switch ($action) {
         }
         $body = read_json_body();
         $rawPhone = preg_replace('/\D+/', '', (string)($body['phone'] ?? ''));
-        if (strlen($rawPhone) < 8) json_response(['ok' => false, 'error' => 'Enter a valid UAE phone number.'], 400);
-        $suffix = substr($rawPhone, -8);
+        $orderNumber = ltrim(trim((string)($body['order_number'] ?? '')), '#');
+        if (!preg_match('/^(?:9715\d{8}|05\d{8}|5\d{8})$/', $rawPhone)) {
+            json_response(['ok' => false, 'error' => 'Enter a valid UAE phone number (+971 5X XXX XXXX).'], 400);
+        }
+        if ($orderNumber === '' || !preg_match('/^[A-Za-z0-9\-]{1,32}$/', $orderNumber)) {
+            json_response(['ok' => false, 'error' => 'Order number is required along with your phone number.'], 400);
+        }
+        $normPhone = substr($rawPhone, -9);
         $res = wc_request($data, 'GET', 'orders', null, ['per_page' => 50, 'orderby' => 'date', 'order' => 'desc']);
         $matches = [];
         if ($res['ok'] && is_array($res['data'])) {
             foreach ($res['data'] as $o) {
+                $num = (string)($o['number'] ?? $o['id'] ?? '');
+                if ($num === '' || !hash_equals($orderNumber, $num)) {
+                    continue;
+                }
                 $p1 = preg_replace('/\D+/', '', (string)($o['billing']['phone'] ?? ''));
                 $p2 = preg_replace('/\D+/', '', (string)($o['shipping']['phone'] ?? ''));
-                if (($p1 !== '' && substr($p1, -8) === $suffix) || ($p2 !== '' && substr($p2, -8) === $suffix)) {
+                $p1Ok = ($p1 !== '' && strlen($p1) >= 9 && hash_equals(substr($p1, -9), $normPhone));
+                $p2Ok = ($p2 !== '' && strlen($p2) >= 9 && hash_equals(substr($p2, -9), $normPhone));
+                if ($p1Ok || $p2Ok) {
                     $matches[] = [
-                        'number' => $o['number'] ?? $o['id'],
+                        'number' => $num,
                         'status' => $o['status'] ?? '',
                         'total' => $o['total'] ?? '0',
                         'currency' => $o['currency'] ?? 'AED',
@@ -1573,9 +1585,9 @@ switch ($action) {
         $shipTitle = $isFree ? 'Free Delivery (UAE)' : (($shipping === 'same_day') ? 'Express Delivery' : 'Standard Delivery');
         $shipTotal = $isFree ? '0.00' : number_format(($shipping === 'same_day') ? $sameRate : $nextRate, 2, '.', '');
         $payload = [
-            'payment_method' => 'cod',
-            'payment_method_title' => 'Online / Cash on Delivery',
-            'status' => 'processing',
+            'payment_method' => 'pending_online',
+            'payment_method_title' => 'Awaiting Online Payment Confirmation',
+            'status' => 'pending',
             'billing' => [
                 'first_name' => $name,
                 'email' => filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : 'guest@albariq.ae',
