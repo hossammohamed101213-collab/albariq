@@ -1200,6 +1200,298 @@ switch ($action) {
         ]);
     }
 
+    case 'public_reviews': {
+        $reviews = is_array($data['reviews'] ?? null) ? $data['reviews'] : [];
+        $approved = array_values(array_filter($reviews, static fn($r) => ($r['status'] ?? 'pending') === 'approved'));
+        json_response(['ok' => true, 'reviews' => $approved]);
+    }
+
+    case 'submit_review': {
+        if ($method !== 'POST') {
+            json_response(['ok' => false, 'error' => 'Method not allowed'], 405);
+        }
+        $body = read_json_body();
+        $name = trim((string)($body['name'] ?? ''));
+        $comment = trim((string)($body['comment'] ?? ''));
+        $rating = max(1, min(5, (int)($body['rating'] ?? 5)));
+        $product = trim((string)($body['product'] ?? ''));
+        if ($name === '' || $comment === '') {
+            json_response(['ok' => false, 'error' => 'Name and review comment are required.'], 400);
+        }
+        if (!isset($data['reviews']) || !is_array($data['reviews'])) $data['reviews'] = [];
+        $entry = [
+            'id' => 'rev_' . bin2hex(random_bytes(5)),
+            'name' => mb_substr($name, 0, 80),
+            'rating' => $rating,
+            'product' => mb_substr($product, 0, 100),
+            'comment' => mb_substr($comment, 0, 600),
+            'status' => 'pending',
+            'created_at' => gmdate('c'),
+        ];
+        array_unshift($data['reviews'], $entry);
+        if (!save_panel_data($data)) {
+            json_response(['ok' => false, 'error' => 'Could not save review.'], 500);
+        }
+        json_response(['ok' => true, 'review' => $entry]);
+    }
+
+    case 'submit_complaint': {
+        if ($method !== 'POST') {
+            json_response(['ok' => false, 'error' => 'Method not allowed'], 405);
+        }
+        $body = read_json_body();
+        $name = trim((string)($body['name'] ?? ''));
+        $phone = trim((string)($body['phone'] ?? ''));
+        $message = trim((string)($body['message'] ?? ''));
+        if ($name === '' || $message === '') {
+            json_response(['ok' => false, 'error' => 'Name and message are required.'], 400);
+        }
+        if (!isset($data['complaints']) || !is_array($data['complaints'])) $data['complaints'] = [];
+        $entry = [
+            'id' => 'cmp_' . bin2hex(random_bytes(5)),
+            'name' => mb_substr($name, 0, 80),
+            'phone' => mb_substr($phone, 0, 30),
+            'subject' => mb_substr(trim((string)($body['subject'] ?? 'Complaint')), 0, 100),
+            'message' => mb_substr($message, 0, 1000),
+            'status' => 'open',
+            'created_at' => gmdate('c'),
+        ];
+        array_unshift($data['complaints'], $entry);
+        if (!save_panel_data($data)) {
+            json_response(['ok' => false, 'error' => 'Could not save complaint.'], 500);
+        }
+        json_response(['ok' => true, 'complaint' => $entry]);
+    }
+
+    case 'admin_feedback': {
+        require_auth();
+        json_response([
+            'ok' => true,
+            'reviews' => is_array($data['reviews'] ?? null) ? $data['reviews'] : [],
+            'complaints' => is_array($data['complaints'] ?? null) ? $data['complaints'] : [],
+        ]);
+    }
+
+    case 'moderate_review': {
+        require_auth();
+        if ($method !== 'POST') {
+            json_response(['ok' => false, 'error' => 'Method not allowed'], 405);
+        }
+        require_csrf();
+        $body = read_json_body();
+        $id = (string)($body['id'] ?? '');
+        $op = (string)($body['op'] ?? '');
+        $reviews = is_array($data['reviews'] ?? null) ? $data['reviews'] : [];
+        if ($op === 'delete') {
+            $reviews = array_values(array_filter($reviews, static fn($r) => ($r['id'] ?? '') !== $id));
+        } elseif (in_array($op, ['approve', 'pending', 'reject'], true)) {
+            foreach ($reviews as &$r) {
+                if (($r['id'] ?? '') === $id) {
+                    $r['status'] = ($op === 'approve') ? 'approved' : $op;
+                }
+            }
+            unset($r);
+        } else {
+            json_response(['ok' => false, 'error' => 'Invalid operation.'], 400);
+        }
+        $data['reviews'] = $reviews;
+        save_panel_data($data);
+        json_response(['ok' => true, 'reviews' => $reviews]);
+    }
+
+    case 'moderate_complaint': {
+        require_auth();
+        if ($method !== 'POST') {
+            json_response(['ok' => false, 'error' => 'Method not allowed'], 405);
+        }
+        require_csrf();
+        $body = read_json_body();
+        $id = (string)($body['id'] ?? '');
+        $op = (string)($body['op'] ?? '');
+        $complaints = is_array($data['complaints'] ?? null) ? $data['complaints'] : [];
+        if ($op === 'delete') {
+            $complaints = array_values(array_filter($complaints, static fn($c) => ($c['id'] ?? '') !== $id));
+        } elseif (in_array($op, ['resolved', 'open'], true)) {
+            foreach ($complaints as &$c) {
+                if (($c['id'] ?? '') === $id) {
+                    $c['status'] = $op;
+                }
+            }
+            unset($c);
+        }
+        $data['complaints'] = $complaints;
+        save_panel_data($data);
+        json_response(['ok' => true, 'complaints' => $complaints]);
+    }
+
+    case 'public_catalog': {
+        // Lightweight public product catalog for single-page storefront cart & checkout
+        if (!wc_configured($data)) {
+            json_response(['ok' => true, 'products' => []]);
+        }
+        $res = wc_request($data, 'GET', 'products', null, ['per_page' => 100, 'status' => 'publish']);
+        $items = [];
+        if ($res['ok'] && is_array($res['data'])) {
+            foreach ($res['data'] as $p) {
+                $meta = is_array($p['meta_data'] ?? null) ? $p['meta_data'] : [];
+                $find = static function (string $k) use ($meta): string {
+                    foreach ($meta as $m) {
+                        if (($m['key'] ?? '') === $k) return (string)($m['value'] ?? '');
+                    }
+                    return '';
+                };
+                $items[] = [
+                    'id' => (int)$p['id'],
+                    'sku' => (string)($p['sku'] ?? ''),
+                    'name' => (string)($p['name'] ?? ''),
+                    'name_ar' => $find('_albariq_name_ar'),
+                    'notes_ar' => $find('_albariq_notes_ar'),
+                    'notes_en' => $find('_albariq_notes_en'),
+                    'price' => (string)($p['price'] !== '' ? $p['price'] : ($p['regular_price'] ?? '')),
+                    'image' => $p['images'][0]['src'] ?? $find('_albariq_image_url'),
+                    'category' => $p['categories'][0]['name'] ?? '',
+                    'stock_status' => (string)($p['stock_status'] ?? 'instock'),
+                ];
+            }
+        }
+        json_response(['ok' => true, 'products' => $items]);
+    }
+
+    case 'store_settings': {
+        $s = is_array($data['store_settings'] ?? null) ? $data['store_settings'] : [];
+        json_response([
+            'ok' => true,
+            'free_shipping_threshold' => (float)($s['free_shipping_threshold'] ?? 500),
+            'next_day_rate' => (float)($s['next_day_rate'] ?? 20),
+            'same_day_rate' => (float)($s['same_day_rate'] ?? 35),
+        ]);
+    }
+
+    case 'save_store_settings': {
+        require_auth();
+        if ($method !== 'POST') json_response(['ok' => false, 'error' => 'Method not allowed'], 405);
+        require_csrf();
+        $body = read_json_body();
+        $data['store_settings'] = [
+            'free_shipping_threshold' => max(0, (float)($body['free_shipping_threshold'] ?? 500)),
+            'next_day_rate' => max(0, (float)($body['next_day_rate'] ?? 20)),
+            'same_day_rate' => max(0, (float)($body['same_day_rate'] ?? 35)),
+        ];
+        if (!save_panel_data($data)) json_response(['ok' => false, 'error' => 'Could not save settings.'], 500);
+        json_response(['ok' => true, 'store_settings' => $data['store_settings']]);
+    }
+
+    case 'customer_orders': {
+        if ($method !== 'POST') json_response(['ok' => false, 'error' => 'Method not allowed'], 405);
+        $body = read_json_body();
+        $rawPhone = preg_replace('/\D+/', '', (string)($body['phone'] ?? ''));
+        if (strlen($rawPhone) < 8) json_response(['ok' => false, 'error' => 'Enter a valid UAE phone number.'], 400);
+        $suffix = substr($rawPhone, -8);
+        $res = wc_request($data, 'GET', 'orders', null, ['per_page' => 50, 'orderby' => 'date', 'order' => 'desc']);
+        $matches = [];
+        if ($res['ok'] && is_array($res['data'])) {
+            foreach ($res['data'] as $o) {
+                $p1 = preg_replace('/\D+/', '', (string)($o['billing']['phone'] ?? ''));
+                $p2 = preg_replace('/\D+/', '', (string)($o['shipping']['phone'] ?? ''));
+                if (($p1 !== '' && substr($p1, -8) === $suffix) || ($p2 !== '' && substr($p2, -8) === $suffix)) {
+                    $matches[] = [
+                        'number' => $o['number'] ?? $o['id'],
+                        'status' => $o['status'] ?? '',
+                        'total' => $o['total'] ?? '0',
+                        'currency' => $o['currency'] ?? 'AED',
+                        'date' => substr((string)($o['date_created'] ?? ''), 0, 10),
+                        'items' => array_map(static fn($it) => ($it['name'] ?? '') . ' × ' . ($it['quantity'] ?? 1), is_array($o['line_items'] ?? null) ? $o['line_items'] : []),
+                    ];
+                }
+            }
+        }
+        json_response(['ok' => true, 'orders' => $matches]);
+    }
+
+    case 'public_checkout': {
+        if ($method !== 'POST') {
+            json_response(['ok' => false, 'error' => 'Method not allowed'], 405);
+        }
+        $body = read_json_body();
+        $name = trim((string)($body['name'] ?? ''));
+        $phone = trim((string)($body['phone'] ?? ''));
+        $digits = preg_replace('/\D+/', '', $phone);
+        // UAE phone validation: +9715XXXXXXXX (12 digits) or 05XXXXXXXX (10 digits) or 5XXXXXXXX (9 digits)
+        if (!preg_match('/^(?:9715\d{8}|05\d{8}|5\d{8})$/', $digits)) {
+            json_response(['ok' => false, 'error' => 'Please enter a valid UAE mobile number (+971 5X XXX XXXX).'], 400);
+        }
+        $email = trim((string)($body['email'] ?? 'guest@albariq.ae'));
+        $emirate = trim((string)($body['emirate'] ?? 'Sharjah'));
+        $street = trim((string)($body['street'] ?? ''));
+        $building = trim((string)($body['building'] ?? ''));
+        $address = trim((string)($body['address'] ?? ($street . ($building !== '' ? ', ' . $building : ''))));
+        $shipping = trim((string)($body['shipping'] ?? 'next_day'));
+        $items = is_array($body['items'] ?? null) ? $body['items'] : [];
+        if ($name === '' || $address === '' || empty($items)) {
+            json_response(['ok' => false, 'error' => 'Missing required checkout fields.'], 400);
+        }
+        $lineItems = [];
+        $subtotal = 0.0;
+        foreach ($items as $it) {
+            $pid = (int)($it['id'] ?? 0);
+            $qty = max(1, (int)($it['qty'] ?? 1));
+            $price = max(0.0, (float)($it['price'] ?? 0));
+            $subtotal += $price * $qty;
+            if ($pid > 0) $lineItems[] = ['product_id' => $pid, 'quantity' => $qty];
+        }
+        if (empty($lineItems)) {
+            json_response(['ok' => false, 'error' => 'No valid cart items.'], 400);
+        }
+        $s = is_array($data['store_settings'] ?? null) ? $data['store_settings'] : [];
+        $threshold = (float)($s['free_shipping_threshold'] ?? 500);
+        $nextRate = (float)($s['next_day_rate'] ?? 20);
+        $sameRate = (float)($s['same_day_rate'] ?? 35);
+        $isFree = ($threshold > 0 && $subtotal >= $threshold);
+        $shipTitle = $isFree ? 'Free Delivery (UAE)' : (($shipping === 'same_day') ? 'Express Delivery' : 'Standard Delivery');
+        $shipTotal = $isFree ? '0.00' : number_format(($shipping === 'same_day') ? $sameRate : $nextRate, 2, '.', '');
+        $payload = [
+            'payment_method' => 'cod',
+            'payment_method_title' => 'Online / Cash on Delivery',
+            'status' => 'processing',
+            'billing' => [
+                'first_name' => $name,
+                'email' => filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : 'guest@albariq.ae',
+                'phone' => '+971' . substr($digits, -9),
+                'address_1' => $address,
+                'city' => $emirate,
+                'state' => $emirate,
+                'country' => 'AE',
+            ],
+            'shipping' => [
+                'first_name' => $name,
+                'phone' => '+971' . substr($digits, -9),
+                'address_1' => $address,
+                'city' => $emirate,
+                'state' => $emirate,
+                'country' => 'AE',
+            ],
+            'line_items' => $lineItems,
+            'shipping_lines' => [[
+                'method_id' => $isFree ? 'free_shipping' : 'flat_rate',
+                'method_title' => $shipTitle,
+                'total' => $shipTotal,
+            ]],
+            'customer_note' => trim((string)($body['notes'] ?? '')),
+        ];
+        $res = wc_request($data, 'POST', 'orders', $payload);
+        if (!$res['ok']) {
+            json_response(['ok' => false, 'error' => $res['error']], $res['status']);
+        }
+        json_response([
+            'ok' => true,
+            'order_id' => $res['data']['id'] ?? null,
+            'order_number' => $res['data']['number'] ?? null,
+            'total' => $res['data']['total'] ?? null,
+            'currency' => $res['data']['currency'] ?? 'AED',
+            'free_shipping' => $isFree,
+        ]);
+    }
+
     default:
         json_response(['ok' => false, 'error' => 'Unknown action.'], 404);
 }

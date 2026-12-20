@@ -189,6 +189,7 @@ header('Expires: 0');
   .nav-btn[data-tab="inventory"] .nav-ico { background: var(--c-inventory); }
   .nav-btn[data-tab="orders"] .nav-ico { background: var(--c-orders); }
   .nav-btn[data-tab="notifications"] .nav-ico { background: var(--c-notifs); }
+  .nav-btn[data-tab="feedback"] .nav-ico { background: linear-gradient(135deg, #ec4899 0%, #db2777 100%); }
   .nav-btn[data-tab="integrations"] .nav-ico { background: var(--c-integrations); }
   .nav-btn[data-tab="settings"] .nav-ico { background: var(--c-settings); }
 
@@ -199,6 +200,7 @@ header('Expires: 0');
   .nav-btn[data-tab="inventory"].active { background: var(--c-inventory); }
   .nav-btn[data-tab="orders"].active { background: var(--c-orders); }
   .nav-btn[data-tab="notifications"].active { background: var(--c-notifs); }
+  .nav-btn[data-tab="feedback"].active { background: linear-gradient(135deg, #ec4899 0%, #db2777 100%); }
   .nav-btn[data-tab="integrations"].active { background: var(--c-integrations); }
   .nav-btn[data-tab="settings"].active { background: var(--c-settings); }
   .nav-btn.active .nav-ico { background: rgba(255,255,255,.22); box-shadow: none; }
@@ -534,6 +536,7 @@ header('Expires: 0');
     <button class="nav-btn" data-tab="inventory" type="button"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M12 2l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg></span><span data-i18n="navInventory">المخزون</span></button>
     <button class="nav-btn" data-tab="orders" type="button"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M6 7h12l1.5 13h-15L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></span><span data-i18n="navOrders">المبيعات والطلبات</span></button>
     <button class="nav-btn" data-tab="notifications" type="button"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span><span data-i18n="navNotifs">مركز الإشعارات</span><span class="nav-badge hidden" id="sbNotifCount">0</span></button>
+    <button class="nav-btn" data-tab="feedback" type="button"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><span data-i18n="navFeedback">التقييمات والشكاوى</span></button>
     <button class="nav-btn" data-tab="integrations" type="button"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.1 0l2.8-2.8a5 5 0 0 0-7.1-7.1L11 4.9"/><path d="M14 11a5 5 0 0 0-7.1 0l-2.8 2.8a5 5 0 1 0 7.1 7.1l1.8-1.8"/></svg></span><span data-i18n="navIntegrations">الربط والتكامل</span></button>
     <button class="nav-btn" data-tab="settings" type="button"><span class="nav-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span data-i18n="navSettings">الإعدادات</span></button>
 
@@ -796,6 +799,23 @@ header('Expires: 0');
       </div>
     </section>
 
+    <!-- REVIEWS & COMPLAINTS -->
+    <section id="tab-feedback" class="hidden">
+      <div class="grid-2">
+        <div class="card">
+          <div class="toolbar" style="justify-content:space-between;margin-bottom:12px">
+            <h3 style="margin:0" data-i18n="reviewsTitle">تقييمات العملاء</h3>
+            <button class="btn btn-ghost btn-sm" type="button" onclick="loadFeedback()" data-i18n="refresh">تحديث</button>
+          </div>
+          <div id="adminReviewsList"></div>
+        </div>
+        <div class="card">
+          <h3 style="margin:0 0 12px" data-i18n="complaintsTitle">الشكاوى والاقتراحات</h3>
+          <div id="adminComplaintsList"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- INTEGRATIONS -->
     <section id="tab-integrations" class="hidden">
       <div class="grid-3" id="integrationsGrid"></div>
@@ -823,6 +843,13 @@ header('Expires: 0');
             <button class="btn btn-primary" type="submit" data-i18n="updatePass">تحديث كلمة المرور</button>
           </form>
           <hr style="border:none;border-top:1px solid var(--line);margin:16px 0">
+          <h4 style="margin:0 0 8px;font-size:14px">🚚 إعدادات التوصيل المجاني</h4>
+          <div class="grid-3" style="grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px">
+            <div class="field" style="margin:0"><label style="font-size:11.5px">حد المجاني (AED)</label><input id="cfgFreeShip" class="input" type="number" min="0" value="500"></div>
+            <div class="field" style="margin:0"><label style="font-size:11.5px">عادي (AED)</label><input id="cfgStdShip" class="input" type="number" min="0" value="20"></div>
+            <div class="field" style="margin:0"><label style="font-size:11.5px">سريع (AED)</label><input id="cfgExpShip" class="input" type="number" min="0" value="35"></div>
+          </div>
+          <button class="btn btn-gold btn-sm w-full" id="saveShipRulesBtn" type="button" style="margin-bottom:12px">حفظ إعدادات التوصيل ✓</button>
           <button class="btn btn-ghost w-full" id="exportBackupBtn" type="button" style="margin-bottom:10px" data-i18n="exportBackup">⬇️ تصدير نسخة احتياطية كاملة (JSON)</button>
           <button class="btn btn-danger w-full" id="mobLogoutBtn" type="button" data-i18n="logout">تسجيل الخروج</button>
         </div>
@@ -948,7 +975,8 @@ const I18N = {
     installApp: 'تثبيت التطبيق',
     uploadTitle: 'صورة المنتج', uploadImgBtn: 'رفع صورة من الجهاز', uploadingImg: 'جاري الرفع...', advOptions: '⚙️ خيارات متقدمة (الفئة، المخزون، SKU، الوزن، رابط الصورة)', exportBackup: '⬇️ تصدير نسخة احتياطية كاملة (JSON)',
     navOverview: 'نظرة عامة', navAnalytics: 'التحليلات', navProducts: 'المنتجات والأسعار', navInventory: 'المخزون', navOrders: 'المبيعات والطلبات',
-    navNotifs: 'مركز الإشعارات', navIntegrations: 'الربط والتكامل', navSettings: 'الإعدادات',
+    navNotifs: 'مركز الإشعارات', navFeedback: 'التقييمات والشكاوى', navIntegrations: 'الربط والتكامل', navSettings: 'الإعدادات',
+    feedbackSub: 'الموافقة على التقييمات قبل ظهورها للزوار ومتابعة الشكاوى', reviewsTitle: 'تقييمات العملاء', complaintsTitle: 'الشكاوى والاقتراحات',
     mbHome: 'الرئيسية', mbAnalytics: 'التحليلات', mbProd: 'المنتجات', mbInv: 'المخزون', mbOrd: 'الطلبات', mbInt: 'الربط', mbSet: 'الإعدادات',
     analyticsSub: 'تحليلات تفصيلية للفئات والتسعير والمخزون والمبيعات', anSalesLbl: 'إجمالي المبيعات', catBreakdown: 'نسب الفئات في المتجر',
     cfgBtn: '⚙️ إعدادات الربط / API', modeLive: 'Live (مباشر)', modeTest: 'Test (تجريبي)',
@@ -987,7 +1015,8 @@ const I18N = {
     installApp: 'Install App',
     uploadTitle: 'Product Image', uploadImgBtn: 'Upload Photo', uploadingImg: 'Uploading...', advOptions: '⚙️ Advanced (Category, Stock, SKU, Weight, URL)', exportBackup: '⬇️ Export Full Backup (JSON)',
     navOverview: 'Overview', navAnalytics: 'Analytics', navProducts: 'Products & Prices', navInventory: 'Inventory', navOrders: 'Sales & Orders',
-    navNotifs: 'Notifications', navIntegrations: 'Integrations', navSettings: 'Settings',
+    navNotifs: 'Notifications', navFeedback: 'Reviews & Complaints', navIntegrations: 'Integrations', navSettings: 'Settings',
+    feedbackSub: 'Approve reviews before visitors see them and resolve complaints', reviewsTitle: 'Customer Reviews', complaintsTitle: 'Complaints & Suggestions',
     mbHome: 'Home', mbAnalytics: 'Analytics', mbProd: 'Products', mbInv: 'Stock', mbOrd: 'Orders', mbInt: 'Apps', mbSet: 'Settings',
     analyticsSub: 'Detailed analytics for categories, pricing, stock, and sales', anSalesLbl: 'Total Sales', catBreakdown: 'Category Share',
     cfgBtn: '⚙️ API & Settings', modeLive: 'Live', modeTest: 'Test / Sandbox',
@@ -1159,7 +1188,7 @@ function updateHeader() {
   const map = {
     overview: ['navOverview', 'overviewSub'], analytics: ['navAnalytics', 'analyticsSub'], products: ['navProducts', 'prodSub'],
     inventory: ['navInventory', 'invSub'], orders: ['navOrders', 'ordersSub'],
-    notifications: ['navNotifs', 'notifSub'], integrations: ['navIntegrations', 'intSub'],
+    notifications: ['navNotifs', 'notifSub'], feedback: ['navFeedback', 'feedbackSub'], integrations: ['navIntegrations', 'intSub'],
     settings: ['navSettings', 'settingsSub'],
   };
   const [tk, sk] = map[state.currentTab] || map.overview;
@@ -1195,7 +1224,7 @@ function toggleLang() {
 window.showTab = (tab) => {
   state.currentTab = tab;
   document.querySelectorAll('.nav-btn, .mob-nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-  ['overview', 'analytics', 'products', 'inventory', 'orders', 'notifications', 'integrations', 'settings'].forEach(id => {
+  ['overview', 'analytics', 'products', 'inventory', 'orders', 'notifications', 'feedback', 'integrations', 'settings'].forEach(id => {
     const sec = $('tab-' + id);
     sec.classList.toggle('hidden', id !== tab);
     if (id === tab) { sec.classList.remove('anim-in'); void sec.offsetWidth; sec.classList.add('anim-in'); }
@@ -1207,6 +1236,7 @@ window.showTab = (tab) => {
   if (tab === 'products') loadProducts();
   if (tab === 'inventory') loadInventory();
   if (tab === 'orders') loadOrders();
+  if (tab === 'feedback') loadFeedback();
   if (tab === 'integrations') loadIntegrations();
 };
 
@@ -1252,6 +1282,48 @@ function renderCharts(cats, pricedCount, missingCount, inStock, lowCount, outCou
     });
   }
 }
+
+window.loadFeedback = async () => {
+  const r = await api('admin_feedback');
+  if (!r.ok) return toast(r.data.error || 'Error');
+  const revs = r.data.reviews || [];
+  const cmps = r.data.complaints || [];
+  $('adminReviewsList').innerHTML = revs.length ? revs.map(rv => `
+    <div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--soft)">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
+        <strong>${esc(rv.name)} — ${'★'.repeat(rv.rating || 5)}</strong>
+        <span class="badge ${rv.status==='approved'?'badge-ok':rv.status==='reject'?'badge-err':'badge-warn'}">${rv.status==='approved'?'معتمد':rv.status==='reject'?'مرفوض':'بانتظار الموافقة'}</span>
+      </div>
+      ${rv.product ? `<div class="muted">${esc(rv.product)}</div>` : ''}
+      <p style="margin:6px 0;font-size:13.5px">${esc(rv.comment)}</p>
+      <div class="toolbar">
+        <button class="btn btn-gold btn-sm" type="button" onclick="modReview('${esc(rv.id)}','approve')">✓ موافقة</button>
+        <button class="btn btn-ghost btn-sm" type="button" onclick="modReview('${esc(rv.id)}','pending')">إخفاء</button>
+        <button class="btn btn-danger btn-sm" type="button" onclick="modReview('${esc(rv.id)}','delete')">🗑️</button>
+      </div>
+    </div>`).join('') : `<div class="muted">${t('noData')}</div>`;
+  $('adminComplaintsList').innerHTML = cmps.length ? cmps.map(c => `
+    <div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--soft)">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
+        <strong>${esc(c.name)} ${c.phone ? '— ' + esc(c.phone) : ''}</strong>
+        <span class="badge ${c.status==='resolved'?'badge-ok':'badge-err'}">${c.status==='resolved'?'تم الحل':'مفتوحة'}</span>
+      </div>
+      <div class="muted">${esc(c.subject || '')} • ${esc((c.created_at||'').slice(0,10))}</div>
+      <p style="margin:6px 0;font-size:13.5px">${esc(c.message)}</p>
+      <div class="toolbar">
+        <button class="btn btn-gold btn-sm" type="button" onclick="modComplaint('${esc(c.id)}','${c.status==='resolved'?'open':'resolved'}')">${c.status==='resolved'?'إعادة فتح':'✓ تم الحل'}</button>
+        <button class="btn btn-danger btn-sm" type="button" onclick="modComplaint('${esc(c.id)}','delete')">🗑️</button>
+      </div>
+    </div>`).join('') : `<div class="muted">${t('noData')}</div>`;
+};
+window.modReview = async (id, op) => {
+  const r = await api('moderate_review', { method: 'POST', body: { id, op } });
+  if (r.ok) { toast(t('saved')); loadFeedback(); }
+};
+window.modComplaint = async (id, op) => {
+  const r = await api('moderate_complaint', { method: 'POST', body: { id, op } });
+  if (r.ok) { toast(t('saved')); loadFeedback(); }
+};
 
 function intStatusBadge(info) {
   if (!info.connected) return ['badge-err', t('statusDisconnected')];
@@ -1799,6 +1871,22 @@ $('mImageFile').onchange = async (e) => {
   $('mImagePreview').src = data.url;
   toast(t('saved'));
 };
+$('saveShipRulesBtn').onclick = async () => {
+  const r = await api('save_store_settings', { method: 'POST', body: {
+    free_shipping_threshold: Number($('cfgFreeShip').value || 500),
+    next_day_rate: Number($('cfgStdShip').value || 20),
+    same_day_rate: Number($('cfgExpShip').value || 35),
+  }});
+  toast(r.ok ? t('saved') : (r.data.error || 'Error'));
+};
+api('store_settings').then(r => {
+  if (r.ok) {
+    if ($('cfgFreeShip')) $('cfgFreeShip').value = r.data.free_shipping_threshold;
+    if ($('cfgStdShip')) $('cfgStdShip').value = r.data.next_day_rate;
+    if ($('cfgExpShip')) $('cfgExpShip').value = r.data.same_day_rate;
+  }
+}).catch(() => {});
+
 $('exportBackupBtn').onclick = async () => {
   const r = await api('export_backup');
   if (!r.ok) return toast(r.data.error || 'Export error');
