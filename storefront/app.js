@@ -139,17 +139,17 @@ function renderHomeTabs(){
   document.querySelector('#oGrid').innerHTML=homeProducts[activeHome].map(([name,image])=>{const sku=(activeHome+'-'+name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');return `<article class="product-card"><div class="product-photo"><img src="${ASSET+image}" alt="${name}" loading="lazy"></div><div class="product-info"><span class="product-category">${category}</span><h3>${name}</h3><button class="add-cart" type="button" data-add="${sku}">${language==='ar'?'أضف إلى السلة':'Add to Cart'}</button></div></article>`}).join('');
 }
 
-document.addEventListener('click',e=>{
+document?.addEventListener('click',e=>{
   const slide=e.target.closest('[data-slide-to]'); if(slide){activeSlide=Number(slide.dataset.slideTo);renderHero();restartSlides();return}
   const perfume=e.target.closest('[data-perfume-tab]');if(perfume){activePerfume=perfume.dataset.perfumeTab;renderPerfumeTabs();return}
   const home=e.target.closest('[data-home-tab]');if(home){activeHome=home.dataset.homeTab;renderHomeTabs();return}
 });
-document.querySelector('#prev').addEventListener('click',()=>moveSlide(-1));
-document.querySelector('#next').addEventListener('click',()=>moveSlide(1));
-document.querySelector('#lang').addEventListener('click',()=>{language=language==='en'?'ar':'en';localStorage.setItem('albariq-language',language);applyLanguage()});
-document.querySelector('#theme').addEventListener('click',e=>{document.body.classList.toggle('light-theme');const light=document.body.classList.contains('light-theme');e.currentTarget.setAttribute('aria-label',light?t('darkMode'):t('lightMode'));e.currentTarget.querySelector('.sr-only').textContent=light?t('darkMode'):t('lightMode')});
-document.querySelector('#menuToggle').addEventListener('click',e=>{const nav=document.querySelector('#mainNav'),open=nav.classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',String(open))});
-document.querySelectorAll('#mainNav a').forEach(a=>a.addEventListener('click',()=>{document.querySelector('#mainNav').classList.remove('open');document.querySelector('#menuToggle').setAttribute('aria-expanded','false')}));
-document.querySelector('#contactForm').addEventListener('submit',e=>{e.preventDefault();const form=new FormData(e.currentTarget);const topicLabel=e.currentTarget.querySelector(`[value="${form.get('topic')}"]`)?.textContent||form.get('topic');const message=`${language==='ar'?'الاسم':'Name'}: ${form.get('name')}\n${language==='ar'?'رقم الجوال':'Mobile'}: ${form.get('phone')}\n${language==='ar'?'الموضوع':'Subject'}: ${topicLabel}\n${language==='ar'?'الرسالة':'Message'}: ${form.get('message')}`;document.querySelector('#fnote').textContent=t('sendSuccess');window.open(`${WA}?text=${encodeURIComponent(message)}`,'_blank','noopener,noreferrer')});
+document.querySelector('#prev')?.addEventListener('click',()=>moveSlide(-1));
+document.querySelector('#next')?.addEventListener('click',()=>moveSlide(1));
+document.querySelector('#lang')?.addEventListener('click',()=>{language=language==='en'?'ar':'en';localStorage.setItem('albariq-language',language);applyLanguage()});
+document.querySelector('#theme')?.addEventListener('click',e=>{document.body.classList.toggle('light-theme');const light=document.body.classList.contains('light-theme');e.currentTarget.setAttribute('aria-label',light?t('darkMode'):t('lightMode'));e.currentTarget.querySelector('.sr-only').textContent=light?t('darkMode'):t('lightMode')});
+document.querySelector('#menuToggle')?.addEventListener('click',e=>{const nav=document.querySelector('#mainNav'),open=nav.classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',String(open))});
+document.querySelectorAll('#mainNav a').forEach(a=>a?.addEventListener('click',()=>{document.querySelector('#mainNav')?.classList.remove('open');document.querySelector('#menuToggle')?.setAttribute('aria-expanded','false')}));
+document.querySelector('#contactForm')?.addEventListener('submit',e=>{e.preventDefault();const form=new FormData(e.currentTarget);const topicLabel=e.currentTarget.querySelector(`[value="${form.get('topic')}"]`)?.textContent||form.get('topic');const message=`${language==='ar'?'الاسم':'Name'}: ${form.get('name')}\n${language==='ar'?'رقم الجوال':'Mobile'}: ${form.get('phone')}\n${language==='ar'?'الموضوع':'Subject'}: ${topicLabel}\n${language==='ar'?'الرسالة':'Message'}: ${form.get('message')}`;document.querySelector('#fnote').textContent=t('sendSuccess');window.open(`${WA}?text=${encodeURIComponent(message)}`,'_blank','noopener,noreferrer')});
 if(document.querySelector('#year'))document.querySelector('#year').textContent=new Date().getFullYear();
 applyLanguage();restartSlides();
