@@ -1,0 +1,28 @@
+{
+  "name": "Al Bariq Oud & Bokhour — Panel",
+  "short_name": "Al Bariq",
+  "description": "Al Bariq Oud & Bokhour Store Management App",
+  "id": "/panel/?v=5",
+  "start_url": "/panel/?v=5",
+  "scope": "/panel/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#1b140f",
+  "theme_color": "#1b140f",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "https://albariq.ae/favicon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://albariq.ae/favicon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
