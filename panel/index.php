@@ -1165,12 +1165,24 @@ async function api(action, opts = {}) {
   const headers = {};
   if (method !== 'GET') { headers['Content-Type'] = 'application/json'; headers['X-CSRF-Token'] = state.csrf; }
   const res = await fetch(`api.php?action=${encodeURIComponent(action)}${query}`, {
-    method, headers, body: opts.body ? JSON.stringify(opts.body) : undefined, credentials: 'same-origin',
+    method, headers, body: opts.body ? JSON.stringify(opts.body) : undefined, credentials: 'same-origin', cache: 'no-store',
   });
   const data = await res.json();
   if (!res.ok && !data.error) data.error = 'HTTP ' + res.status;
   return { ok: res.ok && data.ok !== false, status: res.status, data };
 }
+
+/* Auto-refresh installed app when returning from background */
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && state.authenticated && state.wcConfigured) {
+    state._dashCache = null;
+    if (state.currentTab === 'overview') loadDashboard();
+    else if (state.currentTab === 'analytics') loadAnalytics();
+    else if (state.currentTab === 'products') loadProducts();
+    else if (state.currentTab === 'inventory') loadInventory();
+    else if (state.currentTab === 'orders') loadOrders();
+  }
+});
 
 /* PWA Service Worker & Install Prompt */
 if ('serviceWorker' in navigator) {
@@ -1832,6 +1844,7 @@ $('saveAllPricesBtn').onclick = async () => {
     const r = await api('update_product', { method: 'POST', body: { id, ...state.dirtyPrices[idStr] } });
     if (r.ok) { ok++; delete state.dirtyPrices[idStr]; }
   }
+  state._dashCache = null;
   btn.disabled = false; toast(`${t('saved')} (${ok})`); loadProducts();
 };
 $('prodFilterBtn').onclick = loadProducts;

@@ -16,9 +16,9 @@
   <link rel="preload" as="image" href="https://albariq.ae/images/s_pedestal.webp">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=El+Messiri:wght@500;600;700&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/storefront/styles.css?v=10">
+  <link rel="stylesheet" href="/storefront/styles.css?v=11">
   
-  <script defer src="/storefront/app.js?v=10"></script>
+  <script defer src="/storefront/app.js?v=11"></script>
   
 </head>
 <body>
@@ -553,7 +553,34 @@
       el.innerHTML = formatCardPrice(p, ar);
     });
   }
-  fetch(API + '?action=public_catalog&t=' + Date.now()).then(r => r.json()).then(d => { if (d && d.ok) { catalog = d.products || []; paintCatalogPrices(); } }).catch(() => {});
+  let lastCatalogSync = 0;
+  let catalogSyncInFlight = false;
+  function refreshCatalogNow(force = false) {
+    const now = Date.now();
+    if (catalogSyncInFlight) return;
+    if (!force && (now - lastCatalogSync) < 4000) return;
+    catalogSyncInFlight = true;
+    fetch(API + '?action=public_catalog&t=' + now, { cache: 'no-store' })
+      .then(r => r.json())
+      .then(d => {
+        if (d && d.ok) {
+          catalog = d.products || [];
+          lastCatalogSync = Date.now();
+          paintCatalogPrices();
+        }
+      })
+      .catch(() => {})
+      .finally(() => { catalogSyncInFlight = false; });
+  }
+  refreshCatalogNow(true);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshCatalogNow(true); });
+  window.addEventListener('pageshow', () => refreshCatalogNow(true));
+  window.addEventListener('focus', () => refreshCatalogNow(false));
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-perfume-tab], [data-home-tab], [data-cat-jump], .abq-mob-item, #abqBackPill, #abqPdClose, #cartOpen, #wishOpen')) {
+      refreshCatalogNow(false);
+    }
+  });
   fetch(API + '?action=store_settings').then(r => r.json()).then(d => { if (d && d.ok) { shipCfg = d; updateCheckoutSummary(); } }).catch(() => {});
 
   function saveCart() {
