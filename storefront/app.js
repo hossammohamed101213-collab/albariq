@@ -121,8 +121,57 @@ function renderHero(){
 function moveSlide(step){activeSlide=(activeSlide+step+t('heroSlides').length)%t('heroSlides').length;renderHero();restartSlides()}
 function restartSlides(){clearInterval(slideTimer);if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;slideTimer=setInterval(()=>{activeSlide=(activeSlide+1)%t('heroSlides').length;renderHero()},7200)}
 function renderWorlds(){document.querySelector('#worlds').innerHTML=t('worlds').map(w=>`<article class="world-card"><img src="${ASSET+w.image}" alt="" loading="lazy"><div class="world-copy"><h2>${w.title}</h2><p>${w.text}</p><a href="${w.href}">${t('explore')} ↗</a></div></article>`).join('')}
-function renderSignature(){const skus=['women-rosa','oud-dehn-al-oud','bokhour-royal-bokhour','oud-cambodian-oud'];return document.querySelector('#sigGrid').innerHTML=signature.map((p,i)=>{const size=t(['sizeRosa','sizeOud','sizeBokhour','sizeCambodian'][i]);const sku=skus[i];return `<article class="signature-card" data-sku="${sku}"><button class="abq-wish-btn" type="button" data-wish="${sku}" aria-label="Wishlist"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.35-9.5-8.4C.6 9.5 2.2 5.5 6 5.1c2.1-.2 4 .9 5 2.4 1-1.5 2.9-2.6 5-2.4 3.8.4 5.4 4.4 3.5 7.5C19 16.65 12 21 12 21z"/></svg></button><div class="product-photo"><img src="${ASSET+p.image}" alt="${p.name}" loading="lazy"></div><div class="card-copy"><small>${t(p.type==='PERFUME'?'rosaType':p.type==='OUD OIL'?'oudBokhour':'oudBokhour')}</small><h3>${p.name}</h3><p>${size}</p><div class="abq-card-foot"><span class="abq-card-price" data-price-sku="${sku}"></span><button class="add-cart abq-plus-btn" type="button" data-add="${sku}" aria-label="${language==='ar'?'أضف إلى السلة':'Add to Cart'}">+</button></div></div></article>`}).join('')}
+let liveCatalog=null;
+function catBucket(cat){
+  const c=String(cat||'').toLowerCase();
+  if(c.includes('women'))return 'women';
+  if(c.includes('men')&&!c.includes('women'))return 'men';
+  if(c.includes('unisex'))return 'unisex';
+  if(c.includes('air'))return 'air';
+  if(c.includes('spray'))return 'spray';
+  if(c.includes('mokh'))return 'mokh';
+  if(c.includes('oud')||c.includes('bokhour')||c.includes('incense'))return 'oud';
+  if(c.includes('lotion')||c.includes('body'))return 'lotion';
+  return 'unisex';
+}
+document?.addEventListener('albariq:catalog',e=>{
+  if(Array.isArray(e.detail)){
+    liveCatalog=e.detail;
+    renderSignature();renderPerfumeTabs();renderHomeTabs();
+  }
+});
+
+function renderSignature(){
+  const skus=['women-rosa','oud-dehn-al-oud','bokhour-royal-bokhour','oud-cambodian-oud'];
+  const list=liveCatalog?signature.filter((p,i)=>liveCatalog.some(lc=>lc.sku===skus[i]||lc.name.toLowerCase().includes(p.name.toLowerCase()))):signature;
+  return document.querySelector('#sigGrid').innerHTML=list.map((p)=>{
+    const idx=signature.indexOf(p);
+    const size=t(['sizeRosa','sizeOud','sizeBokhour','sizeCambodian'][idx]);
+    const sku=skus[idx];
+    const lp=liveCatalog&&liveCatalog.find(lc=>lc.sku===sku||lc.name.toLowerCase().includes(p.name.toLowerCase()));
+    const title=(lp&&language==='ar'&&lp.name_ar)?lp.name_ar:(lp?lp.name:p.name);
+    const imgSrc=(lp&&lp.image)?lp.image:(ASSET+p.image);
+    const notes=(lp&&(language==='ar'?lp.notes_ar:lp.notes_en))||size;
+    return `<article class="signature-card" data-sku="${sku}"><button class="abq-wish-btn" type="button" data-wish="${sku}" aria-label="Wishlist"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.35-9.5-8.4C.6 9.5 2.2 5.5 6 5.1c2.1-.2 4 .9 5 2.4 1-1.5 2.9-2.6 5-2.4 3.8.4 5.4 4.4 3.5 7.5C19 16.65 12 21 12 21z"/></svg></button><div class="product-photo"><img src="${imgSrc}" alt="${title}" loading="lazy"></div><div class="card-copy"><small>${t(p.type==='PERFUME'?'rosaType':p.type==='OUD OIL'?'oudBokhour':'oudBokhour')}</small><h3>${title}</h3><p>${notes}</p><div class="abq-card-foot"><span class="abq-card-price" data-price-sku="${sku}"></span><button class="add-cart abq-plus-btn" type="button" data-add="${sku}" aria-label="${language==='ar'?'أضف إلى السلة':'Add to Cart'}">+</button></div></div></article>`;
+  }).join('');
+}
 function renderPerfumeTabs(){
+  if(liveCatalog){
+    const grouped={women:[],men:[],unisex:[]};
+    liveCatalog.forEach(p=>{const b=catBucket(p.category);if(grouped[b])grouped[b].push(p);});
+    const tabs=[['women',t('women'),grouped.women.length],['men',t('men'),grouped.men.length],['unisex',t('unisex'),grouped.unisex.length]];
+    document.querySelector('#pTabs').innerHTML=tabs.map(([id,label,n])=>`<button class="tab-button ${activePerfume===id?'active':''}" role="tab" aria-selected="${activePerfume===id}" type="button" data-perfume-tab="${id}">${label}<span class="tab-count">${n}</span></button>`).join('');
+    const group=t(activePerfume==='women'?'women':activePerfume==='men'?'men':'unisex');
+    const defImg=ASSET+(activePerfume==='women'?'s_pedestal.webp':activePerfume==='men'?'hero_vano.webp':'c_cambodian.webp');
+    document.querySelector('#pGrid').innerHTML=(grouped[activePerfume]||[]).map(p=>{
+      const title=(language==='ar'&&p.name_ar)?p.name_ar:p.name;
+      const notes=(language==='ar'?(p.notes_ar||translateNotes(p.notes_en||'')):(p.notes_en||''))||'';
+      const sku=p.sku||('wc-'+p.id);
+      const img=p.image||defImg;
+      return `<article class="product-card" data-sku="${sku}"><button class="abq-wish-btn" type="button" data-wish="${sku}" aria-label="Wishlist"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.35-9.5-8.4C.6 9.5 2.2 5.5 6 5.1c2.1-.2 4 .9 5 2.4 1-1.5 2.9-2.6 5-2.4 3.8.4 5.4 4.4 3.5 7.5C19 16.65 12 21 12 21z"/></svg></button><div class="product-photo"><img src="${img}" alt="${title}" loading="lazy"></div><div class="product-info"><span class="product-category">${group}</span><h3>${title}</h3><p>${notes}</p><div class="abq-card-foot"><span class="abq-card-price" data-price-sku="${sku}"></span><button class="add-cart abq-plus-btn" type="button" data-add="${sku}" aria-label="${language==='ar'?'أضف إلى السلة':'Add to Cart'}">+</button></div></div></article>`;
+    }).join('');
+    return;
+  }
   const tabs=[['women',t('women'),13],['men',t('men'),12],['unisex',t('unisex'),14]];
   document.querySelector('#pTabs').innerHTML=tabs.map(([id,label,n])=>`<button class="tab-button ${activePerfume===id?'active':''}" role="tab" aria-selected="${activePerfume===id}" type="button" data-perfume-tab="${id}">${label}<span class="tab-count">${n}</span></button>`).join('');
   document.querySelector('#pGrid').innerHTML=perfumes[activePerfume].map(([name,notes])=>{
@@ -133,6 +182,21 @@ function renderPerfumeTabs(){
   }).join('');
 }
 function renderHomeTabs(){
+  if(liveCatalog){
+    const grouped={air:[],spray:[],mokh:[],oud:[],lotion:[]};
+    liveCatalog.forEach(p=>{const b=catBucket(p.category);if(grouped[b])grouped[b].push(p);});
+    const categories=[['air','airFresheners',grouped.air.length],['spray','allOverSprays',grouped.spray.length],['mokh','mokhamrya',grouped.mokh.length],['oud','oudIncense',grouped.oud.length],['lotion','bodyLotion',grouped.lotion.length]];
+    document.querySelector('#oTabs').innerHTML=categories.map(([id,key,count])=>`<button class="tab-button ${activeHome===id?'active':''}" role="tab" aria-selected="${activeHome===id}" type="button" data-home-tab="${id}">${t(key)}<span class="tab-count">${count}</span></button>`).join('');
+    const category=t(categories.find(([id])=>id===activeHome)[1]);
+    const defImg=ASSET+'c_bokhour.webp';
+    document.querySelector('#oGrid').innerHTML=(grouped[activeHome]||[]).map(p=>{
+      const title=(language==='ar'&&p.name_ar)?p.name_ar:p.name;
+      const sku=p.sku||('wc-'+p.id);
+      const img=p.image||defImg;
+      return `<article class="product-card" data-sku="${sku}"><button class="abq-wish-btn" type="button" data-wish="${sku}" aria-label="Wishlist"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.35-9.5-8.4C.6 9.5 2.2 5.5 6 5.1c2.1-.2 4 .9 5 2.4 1-1.5 2.9-2.6 5-2.4 3.8.4 5.4 4.4 3.5 7.5C19 16.65 12 21 12 21z"/></svg></button><div class="product-photo"><img src="${img}" alt="${title}" loading="lazy"></div><div class="product-info"><span class="product-category">${category}</span><h3>${title}</h3><div class="abq-card-foot"><span class="abq-card-price" data-price-sku="${sku}"></span><button class="add-cart abq-plus-btn" type="button" data-add="${sku}" aria-label="${language==='ar'?'أضف إلى السلة':'Add to Cart'}">+</button></div></div></article>`;
+    }).join('');
+    return;
+  }
   const categories=[['air','airFresheners',4],['spray','allOverSprays',5],['mokh','mokhamrya',3],['oud','oudIncense',4],['lotion','bodyLotion',2]];
   document.querySelector('#oTabs').innerHTML=categories.map(([id,key,count])=>`<button class="tab-button ${activeHome===id?'active':''}" role="tab" aria-selected="${activeHome===id}" type="button" data-home-tab="${id}">${t(key)}<span class="tab-count">${count}</span></button>`).join('');
   const category=t(categories.find(([id])=>id===activeHome)[1]);

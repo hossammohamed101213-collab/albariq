@@ -566,6 +566,7 @@
         if (d && d.ok) {
           catalog = d.products || [];
           lastCatalogSync = Date.now();
+          document.dispatchEvent(new CustomEvent('albariq:catalog', { detail: catalog }));
           paintCatalogPrices();
         }
       })

@@ -1822,6 +1822,7 @@ window.deleteProduct = async (id) => {
   if (!confirm(t('confirmDelete'))) return;
   const r = await api('delete_product', { method: 'POST', body: { id } });
   if (!r.ok) return toast(r.data.error || 'Error');
+  state._dashCache = null;
   state.products = state.products.filter(x => x.id !== id);
   renderProductsTable();
   loadCategories();
