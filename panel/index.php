@@ -792,17 +792,17 @@ header('Expires: 0');
     <section id="tab-notifications" class="hidden">
       <div class="card" style="margin-bottom:16px">
         <div class="toolbar" style="justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
-          <h3 style="margin:0">🚨 الأخطاء والتشخيص (الدفع • الشحن • تجربة العميل)</h3>
+          <h3 style="margin:0" data-i18n="errCardTitle">🚨 الأخطاء والتشخيص (الدفع • الشحن • تجربة العميل)</h3>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn btn-primary btn-sm" type="button" onclick="runDiagnostics()">🔍 فحص الربط الآن</button>
-            <button class="btn btn-ghost btn-sm" type="button" onclick="clearResolvedErrors()">🧹 مسح المحلول</button>
+            <button class="btn btn-primary btn-sm" type="button" onclick="runDiagnostics()" data-i18n="runDiagBtn">🔍 فحص الربط الآن</button>
+            <button class="btn btn-ghost btn-sm" type="button" onclick="clearResolvedErrors()" data-i18n="clearResolvedBtn">🧹 مسح المحلول</button>
           </div>
         </div>
         <div class="toolbar" style="gap:8px;margin-bottom:14px;flex-wrap:wrap" id="errFilterBar">
-          <button class="btn btn-primary btn-sm" type="button" data-err-cat="all" onclick="loadErrorLogs('all')">الكل (<span id="errCntAll">0</span>)</button>
-          <button class="btn btn-ghost btn-sm" type="button" data-err-cat="payment" onclick="loadErrorLogs('payment')">💳 أوبشن أخطاء الدفع (<span id="errCntPay">0</span>)</button>
-          <button class="btn btn-ghost btn-sm" type="button" data-err-cat="shipping" onclick="loadErrorLogs('shipping')">🚚 أوبشن أخطاء الشحن (<span id="errCntShip">0</span>)</button>
-          <button class="btn btn-ghost btn-sm" type="button" data-err-cat="ux" onclick="loadErrorLogs('ux')">👤 تجربة العميل (<span id="errCntUx">0</span>)</button>
+          <button class="btn btn-primary btn-sm" type="button" data-err-cat="all" onclick="loadErrorLogs('all')"><span data-i18n="errCatAll">الكل</span> (<span id="errCntAll">0</span>)</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-err-cat="payment" onclick="loadErrorLogs('payment')"><span data-i18n="errCatPay">💳 أوبشن أخطاء الدفع</span> (<span id="errCntPay">0</span>)</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-err-cat="shipping" onclick="loadErrorLogs('shipping')"><span data-i18n="errCatShip">🚚 أوبشن أخطاء الشحن</span> (<span id="errCntShip">0</span>)</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-err-cat="ux" onclick="loadErrorLogs('ux')"><span data-i18n="errCatUx">👤 تجربة العميل</span> (<span id="errCntUx">0</span>)</button>
         </div>
         <div id="diagResultInline"></div>
         <div id="errorLogsList"></div>
@@ -839,10 +839,10 @@ header('Expires: 0');
       <div class="card" style="margin-bottom:16px">
         <div class="toolbar" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
           <div>
-            <h3 style="margin:0 0 4px">🔍 فحص الربط المباشر (الدفع والشحن والمتجر)</h3>
-            <div class="muted">يفحص مفاتيح Paymennt، مناطق الشحن و Quiqup، واتصال WooCommerce ويعطيك خطوة التصحيح فوراً.</div>
+            <h3 style="margin:0 0 4px" data-i18n="diagCardTitle">🔍 فحص الربط المباشر (الدفع والشحن والمتجر)</h3>
+            <div class="muted" data-i18n="diagCardDesc">يفحص مفاتيح Paymennt، مناطق الشحن و Quiqup، واتصال WooCommerce ويعطيك خطوة التصحيح فوراً.</div>
           </div>
-          <button class="btn btn-primary btn-sm" type="button" onclick="runDiagnostics()">فحص الربط الآن</button>
+          <button class="btn btn-primary btn-sm" type="button" onclick="runDiagnostics()" data-i18n="runDiagBtn">فحص الربط الآن</button>
         </div>
         <div id="diagReportBox" style="margin-top:12px"></div>
       </div>
@@ -1036,6 +1036,18 @@ const I18N = {
     disconnectedMsg: 'تم فصل الشركة', connectedMsg: 'تم إعادة الربط ✓',
     printWaybill: 'طباعة', sendWhatsapp: 'واتساب', printedLabel: 'طُبعت', waybillTitle: 'بوليصة الشحن — Al Bariq', printNow: '🖨️ طباعة البوليصة',
     refPlaceholder: 'الرقم المرجعي', trackPlaceholder: 'رقم التتبع',
+    diagCardTitle: '🔍 فحص الربط المباشر (الدفع والشحن والمتجر)',
+    diagCardDesc: 'يفحص مفاتيح Paymennt، مناطق الشحن و Quiqup، واتصال WooCommerce ويعطيك خطوة التصحيح فوراً.',
+    runDiagBtn: '🔍 فحص الربط الآن', clearResolvedBtn: '🧹 مسح المحلول',
+    errCardTitle: '🚨 الأخطاء والتشخيص (الدفع • الشحن • تجربة العميل)',
+    errCatAll: 'الكل', errCatPay: '💳 أوبشن أخطاء الدفع', errCatShip: '🚚 أوبشن أخطاء الشحن', errCatUx: '👤 تجربة العميل',
+    noErrorsMsg: '✅ لا توجد أخطاء مسجّلة في هذا القسم حالياً.',
+    diagChecking: 'جاري فحص الدفع والشحن والمتجر...', diagErr: 'تعذر إجراء الفحص',
+    diagWorking: 'شغال ✓', diagNeedsFix: 'يحتاج مراجعة ✕',
+    diagReadyMsg: '✅ المتجر جاهز لاستقبال طلب تجريبي الآن.',
+    diagNotReadyMsg: '⚠️ أصلح البنود الحمراء أولاً قبل تجربة الطلب.',
+    reasonLbl: 'السبب:', fixStepLbl: 'خطوة التصحيح:', markResolvedBtn: 'تم الحل ✓', resolvedLbl: 'تم الحل ✓',
+    wooLabel: '🛒 متجر WooCommerce', payLabel: '💳 بوابة الدفع Paymennt', quiqupLabel: '🚚 شركة الشحن Quiqup',
   },
   en: {
     panelSub: 'Store Owner Dashboard', setupNotice: 'First run: choose a password (6+ digits) for <strong>admin</strong>.',
@@ -1053,6 +1065,18 @@ const I18N = {
     overviewSub: 'Live analytics and quick actions for Al Bariq', prodSub: 'Click any product for photo & full details, or edit prices inline',
     invSub: 'Manage stock quantities and availability', ordersSub: 'Track orders, print waybills, and send WhatsApp confirmations',
     notifSub: 'Alerts for orders and low stock', intSub: 'Connect or disconnect providers', settingsSub: 'WooCommerce API and panel password',
+    diagCardTitle: '🔍 Live Integration Diagnostics (Payment, Shipping & Store)',
+    diagCardDesc: 'Tests Paymennt API keys, WooCommerce shipping zones & Quiqup, and store connectivity with actionable fix steps.',
+    runDiagBtn: '🔍 Run Live Check', clearResolvedBtn: '🧹 Clear Resolved',
+    errCardTitle: '🚨 Errors & Diagnostics (Payment • Shipping • Customer UX)',
+    errCatAll: 'All', errCatPay: '💳 Payment Errors', errCatShip: '🚚 Shipping Errors', errCatUx: '👤 Customer UX',
+    noErrorsMsg: '✅ No errors recorded in this category.',
+    diagChecking: 'Checking Payment, Shipping & Store...', diagErr: 'Could not run diagnostics',
+    diagWorking: 'Working ✓', diagNeedsFix: 'Needs Attention ✕',
+    diagReadyMsg: '✅ Store is ready to receive a test order now.',
+    diagNotReadyMsg: '⚠️ Fix the red items first before testing an order.',
+    reasonLbl: 'Reason:', fixStepLbl: 'Fix Step:', markResolvedBtn: 'Mark Resolved ✓', resolvedLbl: 'Resolved ✓',
+    wooLabel: '🛒 WooCommerce Store', payLabel: '💳 Paymennt Gateway', quiqupLabel: '🚚 Quiqup Shipping',
     notifTitle: 'Notifications & Alerts', markRead: 'Mark all read', viewAllNotifs: 'View all', refresh: 'Refresh',
     kpiTotal: 'Total Products', kpiPriced: 'Priced Products', kpiLow: 'Stock Alerts', kpiAlertSub: 'Click to open stock',
     kpiOrders: 'Recent Orders', chartCats: 'Products by Category', chartReadiness: 'Pricing & Stock Health',
@@ -1244,9 +1268,13 @@ function toggleLang() {
   localStorage.setItem('albariq_lang', state.lang);
   applyLang();
   if (state.currentTab === 'overview') loadDashboard();
+  if (state.currentTab === 'analytics') loadAnalytics();
   if (state.currentTab === 'products') renderProductsTable();
   if (state.currentTab === 'inventory') loadInventory();
   if (state.currentTab === 'orders') renderOrdersTable();
+  if (state.currentTab === 'notifications') loadErrorLogs(activeErrCat);
+  if (state.currentTab === 'feedback') loadFeedback();
+  if (lastDiagData) renderDiagnostics(lastDiagData);
 }
 
 window.showTab = (tab) => {
@@ -1270,6 +1298,7 @@ window.showTab = (tab) => {
 };
 
 let activeErrCat = 'all';
+let lastDiagData = null;
 window.loadErrorLogs = async (cat = 'all') => {
   activeErrCat = cat;
   document.querySelectorAll('#errFilterBar button').forEach(b => {
@@ -1288,13 +1317,13 @@ window.loadErrorLogs = async (cat = 'all') => {
   const host = $('errorLogsList');
   if (!host) return;
   if (!list.length) {
-    host.innerHTML = '<div class="muted" style="padding:14px;text-align:center;background:var(--soft);border-radius:12px">✅ لا توجد أخطاء مسجّلة في هذا القسم حالياً.</div>';
+    host.innerHTML = `<div class="muted" style="padding:14px;text-align:center;background:var(--soft);border-radius:12px">${t('noErrorsMsg')}</div>`;
     return;
   }
   const catMeta = {
-    payment: ['💳 أخطاء الدفع', 'badge-err'],
-    shipping: ['🚚 أخطاء الشحن', 'badge-warn'],
-    ux: ['👤 تجربة العميل', 'badge-warn'],
+    payment: [t('errCatPay'), 'badge-err'],
+    shipping: [t('errCatShip'), 'badge-warn'],
+    ux: [t('errCatUx'), 'badge-warn'],
   };
   host.innerHTML = list.map(row => {
     const m = catMeta[row.category] || catMeta.ux;
@@ -1307,51 +1336,60 @@ window.loadErrorLogs = async (cat = 'all') => {
         </div>
         <div style="display:flex;align-items:center;gap:8px">
           <span class="muted" style="font-size:11px">${esc((row.created_at || '').slice(0, 16).replace('T', ' '))}</span>
-          ${row.resolved ? '<span class="badge badge-ok">تم الحل ✓</span>' : `<button class="btn btn-ghost btn-sm" type="button" onclick="resolveErrorLog('${esc(row.id)}')">تم الحل ✓</button>`}
+          ${row.resolved ? `<span class="badge badge-ok">${t('resolvedLbl')}</span>` : `<button class="btn btn-ghost btn-sm" type="button" onclick="resolveErrorLog('${esc(row.id)}')">${t('markResolvedBtn')}</button>`}
         </div>
       </div>
-      <div style="font-size:13px;color:var(--ink);margin-bottom:6px"><strong>السبب:</strong> ${esc(row.reason)}</div>
-      <div style="font-size:12.5px;background:#fef3c7;color:#92400e;padding:8px 10px;border-radius:10px"><strong>خطوة التصحيح:</strong> ${esc(row.fix_step)}</div>
+      <div style="font-size:13px;color:var(--ink);margin-bottom:6px"><strong>${t('reasonLbl')}</strong> ${esc(row.reason)}</div>
+      <div style="font-size:12.5px;background:#fef3c7;color:#92400e;padding:8px 10px;border-radius:10px"><strong>${t('fixStepLbl')}</strong> ${esc(row.fix_step)}</div>
     </div>`;
   }).join('');
 };
 
 window.resolveErrorLog = async (id) => {
   const r = await api('resolve_error_log', { method: 'POST', body: { id } });
-  if (r.ok) { toast('تم التعليم كمحلول'); loadErrorLogs(activeErrCat); }
+  if (r.ok) { toast(t('saved')); loadErrorLogs(activeErrCat); }
 };
 
 window.clearResolvedErrors = async () => {
   const r = await api('resolve_error_log', { method: 'POST', body: { clear_resolved: true } });
-  if (r.ok) { toast('تم المسح'); loadErrorLogs(activeErrCat); }
+  if (r.ok) { toast(t('saved')); loadErrorLogs(activeErrCat); }
 };
 
-window.runDiagnostics = async () => {
+function renderDiagnostics(data) {
+  lastDiagData = data;
   const targets = [$('diagReportBox'), $('diagResultInline')].filter(Boolean);
-  targets.forEach(el => { el.innerHTML = '<div class="muted">جاري فحص الدفع والشحن والمتجر...</div>'; });
-  const r = await api('diagnose_integrations');
-  if (!r.ok) {
-    targets.forEach(el => { el.innerHTML = '<div class="badge badge-err">تعذر إجراء الفحص</div>'; });
-    return;
-  }
-  const ch = r.data.checks || {};
+  const ch = data.checks || {};
+  const ar = state.lang !== 'en';
   const rows = [
-    ['🛒 متجر WooCommerce', ch.woocommerce],
-    ['💳 بوابة الدفع Paymennt', ch.paymennt],
-    ['🚚 شركة الشحن Quiqup', ch.quiqup],
+    [t('wooLabel'), ch.woocommerce],
+    [t('payLabel'), ch.paymennt],
+    [t('quiqupLabel'), ch.quiqup],
   ];
   const html = rows.map(([label, item]) => {
     const ok = !!(item && item.ok);
+    const msg = ar ? (item?.message_ar || item?.message || '') : (item?.message_en || item?.message || '');
+    const fix = ar ? (item?.fix_ar || item?.fix_step || '') : (item?.fix_en || item?.fix_step || '');
     return `<div style="border:1px solid ${ok ? '#a7f3d0' : '#fecaca'};background:${ok ? '#ecfdf5' : '#fef2f2'};border-radius:12px;padding:10px 12px;margin-bottom:8px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
         <strong>${label}</strong>
-        <span class="badge ${ok ? 'badge-ok' : 'badge-err'}">${ok ? 'شغال ✓' : 'يحتاج مراجعة ✕'}</span>
+        <span class="badge ${ok ? 'badge-ok' : 'badge-err'}">${ok ? t('diagWorking') : t('diagNeedsFix')}</span>
       </div>
-      <div style="font-size:13px;margin-top:4px">${esc(item?.message || '')}</div>
-      ${item?.fix_step ? `<div style="font-size:12.5px;margin-top:6px;background:#fff;padding:7px 10px;border-radius:8px;color:#991b1b"><strong>خطوة التصحيح:</strong> ${esc(item.fix_step)}</div>` : ''}
+      <div style="font-size:13px;margin-top:4px">${esc(msg)}</div>
+      ${fix ? `<div style="font-size:12.5px;margin-top:6px;background:#fff;padding:7px 10px;border-radius:8px;color:#991b1b"><strong>${t('fixStepLbl')}</strong> ${esc(fix)}</div>` : ''}
     </div>`;
-  }).join('') + `<div style="font-size:13px;font-weight:700;margin-top:6px">${r.data.ready_for_test_order ? '✅ المتجر جاهز لاستقبال طلب تجريبي الآن.' : '⚠️ أصلح البنود الحمراء أولاً قبل تجربة الطلب.'}</div>`;
+  }).join('') + `<div style="font-size:13px;font-weight:700;margin-top:6px">${data.ready_for_test_order ? t('diagReadyMsg') : t('diagNotReadyMsg')}</div>`;
   targets.forEach(el => { el.innerHTML = html; });
+}
+
+window.runDiagnostics = async () => {
+  const targets = [$('diagReportBox'), $('diagResultInline')].filter(Boolean);
+  targets.forEach(el => { el.innerHTML = `<div class="muted">${t('diagChecking')}</div>`; });
+  const r = await api('diagnose_integrations', { query: { lang: state.lang } });
+  if (!r.ok) {
+    targets.forEach(el => { el.innerHTML = `<div class="badge badge-err">${t('diagErr')}</div>`; });
+    return;
+  }
+  renderDiagnostics(r.data);
   if (state.currentTab === 'notifications') loadErrorLogs(activeErrCat);
 };
 

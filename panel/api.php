@@ -1803,6 +1803,7 @@ switch ($action) {
 
     case 'diagnose_integrations': {
         require_auth();
+        $lang = (($_GET['lang'] ?? 'ar') === 'en') ? 'en' : 'ar';
         $checks = [];
 
         // 1) WooCommerce Store & Shipping Zones check
@@ -1810,11 +1811,19 @@ switch ($action) {
         $zonesRes = wc_request($data, 'GET', 'shipping/zones');
         $gwRes = wc_request($data, 'GET', 'payment_gateways');
         $wcOk = $wcRes['ok'];
+        $wcMsgAr = $wcOk ? 'متصل بنجاح بمتجر WooCommerce' : ('تعذر الاتصال: ' . ($wcRes['error'] ?? 'HTTP error'));
+        $wcMsgEn = $wcOk ? 'Connected successfully to WooCommerce store' : ('Connection failed: ' . ($wcRes['error'] ?? 'HTTP error'));
+        $wcFixAr = $wcOk ? '' : 'راجع رابط المتجر ومفاتيح WooCommerce REST API في الإعدادات.';
+        $wcFixEn = $wcOk ? '' : 'Check Store URL and WooCommerce REST API keys in Settings.';
         $checks['woocommerce'] = [
             'ok' => $wcOk,
             'status' => $wcRes['status'] ?? 0,
-            'message' => $wcOk ? 'متصل بنجاح بمتجر WooCommerce' : ('تعذر الاتصال: ' . ($wcRes['error'] ?? 'HTTP error')),
-            'fix_step' => $wcOk ? '' : 'راجع رابط المتجر ومفاتيح WooCommerce REST API في الإعدادات.',
+            'message' => $lang === 'en' ? $wcMsgEn : $wcMsgAr,
+            'message_ar' => $wcMsgAr,
+            'message_en' => $wcMsgEn,
+            'fix_step' => $lang === 'en' ? $wcFixEn : $wcFixAr,
+            'fix_ar' => $wcFixAr,
+            'fix_en' => $wcFixEn,
         ];
 
         // 2) Paymennt Gateway check (Panel API + WooCommerce gateway)
@@ -1830,34 +1839,46 @@ switch ($action) {
             }
         }
         $payApiOk = false;
-        $payMsg = '';
-        $payFix = '';
+        $payMsgAr = '';
+        $payMsgEn = '';
+        $payFixAr = '';
+        $payFixEn = '';
         if (!$hasPanelKeys) {
-            $payMsg = $wcPaymenntEnabled
+            $payMsgAr = $wcPaymenntEnabled
                 ? 'مفاتيح Paymennt غير مضافة داخل لوحة التحكم (مفعّلة فقط داخل ووردبريس)'
                 : 'مفاتيح Paymennt API Key و API Secret غير مضافة بعد.';
-            $payFix = 'افتح تبويب "الربط والتكامل" ← اضغط إعدادات Paymennt وأدخل API Key و API Secret واختر الوضع (Test أو Live).';
-            log_panel_error($data, 'payment', 'مفاتيح Paymennt غير مكتملة في لوحة التحكم', $payMsg, $payFix);
+            $payMsgEn = $wcPaymenntEnabled
+                ? 'Paymennt keys are not saved in the panel yet (enabled in WordPress only).'
+                : 'Paymennt API Key and API Secret are not configured yet.';
+            $payFixAr = 'افتح تبويب "الربط والتكامل" ← اضغط إعدادات Paymennt وأدخل API Key و API Secret واختر الوضع (Test أو Live).';
+            $payFixEn = 'Open Integrations -> Paymennt settings, enter API Key & API Secret, and select Test or Live mode.';
+            log_panel_error($data, 'payment', 'مفاتيح Paymennt غير مكتملة في لوحة التحكم', $payMsgAr, $payFixAr);
         } else {
-            // Safe read-only auth check against Paymennt API
             $probe = paymennt_request($payCfg, 'GET', 'checkout?page=0&size=1');
             $st = (int)($probe['status'] ?? 0);
             $probeErr = trim((string)($probe['error'] ?? ''));
             if ($st === 401 || $st === 403 || $st === 0 || $st >= 500) {
-                $payMsg = 'رفضت بوابة Paymennt الاتصال (HTTP ' . $st . ($probeErr !== '' ? ' — ' . $probeErr : '') . ') — تأكد من المفاتيح أو وضع ' . strtoupper($payMode);
-                $payFix = 'تحقق من أن API Key و API Secret يتطابقان مع وضع (' . strtoupper($payMode) . ') داخل حساب Paymennt، وأعد حفظهما في تبويب الربط والتكامل.';
-                log_panel_error($data, 'payment', 'فشل فحص الاتصال ببوابة Paymennt', $payMsg, $payFix);
+                $payMsgAr = 'رفضت بوابة Paymennt الاتصال (HTTP ' . $st . ($probeErr !== '' ? ' — ' . $probeErr : '') . ') — تأكد من المفاتيح أو وضع ' . strtoupper($payMode);
+                $payMsgEn = 'Paymennt rejected authentication (HTTP ' . $st . ($probeErr !== '' ? ' — ' . $probeErr : '') . ') — check keys or ' . strtoupper($payMode) . ' mode.';
+                $payFixAr = 'تحقق من أن API Key و API Secret يتطابقان مع وضع (' . strtoupper($payMode) . ') داخل حساب Paymennt، وأعد حفظهما في تبويب الربط والتكامل.';
+                $payFixEn = 'Verify API Key and API Secret match (' . strtoupper($payMode) . ') mode in your Paymennt account, then save again in Integrations.';
+                log_panel_error($data, 'payment', 'فشل فحص الاتصال ببوابة Paymennt', $payMsgAr, $payFixAr);
             } else {
                 $payApiOk = true;
-                $payMsg = 'متصل وبالمصادقة سليمة (' . strtoupper($payMode) . ')' . ($wcPaymenntEnabled ? ' + إضافة WooCommerce مفعّلة' : '');
+                $payMsgAr = 'متصل وبالمصادقة سليمة (' . strtoupper($payMode) . ')' . ($wcPaymenntEnabled ? ' + إضافة WooCommerce مفعّلة' : '');
+                $payMsgEn = 'Connected & authenticated (' . strtoupper($payMode) . ')' . ($wcPaymenntEnabled ? ' + WooCommerce gateway enabled' : '');
             }
         }
         $checks['paymennt'] = [
             'ok' => $payApiOk,
             'mode' => $payMode,
             'wc_gateway_enabled' => $wcPaymenntEnabled,
-            'message' => $payMsg,
-            'fix_step' => $payFix,
+            'message' => $lang === 'en' ? $payMsgEn : $payMsgAr,
+            'message_ar' => $payMsgAr,
+            'message_en' => $payMsgEn,
+            'fix_step' => $lang === 'en' ? $payFixEn : $payFixAr,
+            'fix_ar' => $payFixAr,
+            'fix_en' => $payFixEn,
         ];
 
         // 3) Quiqup Shipping check
@@ -1869,20 +1890,29 @@ switch ($action) {
         $shipConnected = (bool)$shipCfg['connected'];
         $hasPickup = trim((string)($shipCfg['pickup_address'] ?? '')) !== '';
         $hasZones = $zonesRes['ok'] && is_array($zonesRes['data']) && count($zonesRes['data']) > 0;
+        $zoneCount = is_array($zonesRes['data'] ?? null) ? count($zonesRes['data']) : 0;
         $shipOk = $shipConnected && $hasPickup && $hasZones;
-        $shipMsg = $shipOk
-            ? 'ربط الشحن مفعّل (' . count($zonesRes['data']) . ' مناطق شحن في المتجر + عنوان استلام جاهز)'
+        $shipMsgAr = $shipOk
+            ? 'ربط الشحن مفعّل (' . $zoneCount . ' مناطق شحن في المتجر + عنوان استلام جاهز)'
             : (!$shipConnected ? 'ربط Quiqup مفصول في لوحة التحكم' : (!$hasPickup ? 'عنوان الاستلام غير مضبوط' : 'لا توجد مناطق شحن مضبوطة في WooCommerce'));
-        $shipFix = $shipOk ? '' : 'افتح تبويب "الربط والتكامل" ← Quiqup وتأكد من تفعيل الربط وإدخال عنوان الاستلام وأسعار Next Day / Same Day.';
+        $shipMsgEn = $shipOk
+            ? 'Shipping connected (' . $zoneCount . ' WooCommerce shipping zones + pickup address ready)'
+            : (!$shipConnected ? 'Quiqup integration is disconnected in the panel' : (!$hasPickup ? 'Pickup address is missing' : 'No shipping zones configured in WooCommerce'));
+        $shipFixAr = $shipOk ? '' : 'افتح تبويب "الربط والتكامل" ← Quiqup وتأكد من تفعيل الربط وإدخال عنوان الاستلام وأسعار Next Day / Same Day.';
+        $shipFixEn = $shipOk ? '' : 'Open Integrations -> Quiqup, enable connection, and verify Pickup Address and Next Day / Same Day rates.';
         if (!$shipOk) {
-            log_panel_error($data, 'shipping', 'ملاحظة في إعدادات الشحن Quiqup', $shipMsg, $shipFix);
+            log_panel_error($data, 'shipping', 'ملاحظة في إعدادات الشحن Quiqup', $shipMsgAr, $shipFixAr);
         }
         $checks['quiqup'] = [
             'ok' => $shipOk,
             'mode' => (string)($shipCfg['mode'] ?? 'live'),
             'pickup_address' => (string)($shipCfg['pickup_address'] ?? ''),
-            'message' => $shipMsg,
-            'fix_step' => $shipFix,
+            'message' => $lang === 'en' ? $shipMsgEn : $shipMsgAr,
+            'message_ar' => $shipMsgAr,
+            'message_en' => $shipMsgEn,
+            'fix_step' => $lang === 'en' ? $shipFixEn : $shipFixAr,
+            'fix_ar' => $payFixAr ? $shipFixAr : $shipFixAr,
+            'fix_en' => $shipFixEn,
         ];
 
         save_panel_data($data);

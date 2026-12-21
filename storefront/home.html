@@ -155,7 +155,7 @@
     <section class="boutique section-pad" id="boutique">
       <div class="section-heading"><span class="eyebrow" data-i18n="visitLabel">VISIT US</span><h2 data-i18n="boutiqueTitle">THE BOUTIQUE</h2></div>
       <div class="boutique-grid">
-        <div class="boutique-image"><img src="https://albariq.ae/images/m_burner.webp" alt="An Arabian incense burner" loading="lazy"><div class="boutique-stamp">البارق</div></div>
+        <div class="boutique-image"><img src="https://albariq.ae/images/m_burner.webp" alt="An Arabian incense burner" loading="lazy"><div class="boutique-stamp" id="boutiqueStamp">البارق</div></div>
         <div class="boutique-details">
           <div class="detail-block"><span class="eyebrow" data-i18n="addressLabel">ADDRESS</span><p data-i18n="address">Shop 9, Al Yousifi Twin Towers<br>Al Majaz 2, Sharjah, UAE</p><a class="text-arrow" href="https://google.com/maps/search/?api=1&query=Al+Yousifi+Twin+Towers+Al+Majaz+2+Sharjah" target="_blank" rel="noreferrer"><span data-i18n="directions">GET DIRECTIONS</span> ↗</a></div>
           <div class="detail-block"><span class="eyebrow" data-i18n="phoneLabel">PHONE &amp; WHATSAPP</span><a href="tel:+971552176976">+971 55 217 6976</a></div>
@@ -470,6 +470,7 @@
     set('catRev', ar ? 'آراء العملاء' : 'Customer Reviews');
     set('backPillTxt', ar ? 'رجوع' : 'Back');
     set('wishTitle', ar ? 'المفضلة' : 'Wishlist');
+    set('boutiqueStamp', ar ? 'البارق' : 'AL BARIQ');
     const pdCloseBtn = document.getElementById('abqPdClose');
     if (pdCloseBtn) pdCloseBtn.textContent = ar ? '→' : '←';
     ph('trkOrderInp', ar ? 'رقم الطلب #' : 'Order #');
