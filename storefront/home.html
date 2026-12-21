@@ -751,9 +751,14 @@
       out.style.color = '#059669';
       out.textContent = (getLang() === 'en' ? 'Order confirmed! #' : 'تم تأكيد طلبك بنجاح! رقم الطلب #') + r.order_number;
       cart = []; saveCart(); renderCart(); e.target.reset();
+      if (r.payment_url) {
+        out.textContent += getLang() === 'en' ? ' — Redirecting to payment...' : ' — جاري التحويل لبوابة الدفع...';
+        setTimeout(() => { window.location.href = r.payment_url; }, 650);
+      }
     } else {
       out.style.color = '#b91c1c';
       out.textContent = r.error || (getLang() === 'en' ? 'Could not place order.' : 'تعذّر إرسال الطلب.');
+      reportUxError('ux', 'تعثر العميل في إتمام الطلب', out.textContent);
     }
   };
 
@@ -817,6 +822,25 @@
     }).then(x => x.json()).catch(() => ({ ok: false }));
     if (r && r.ok) { document.getElementById('cmpNote').textContent = getLang() === 'en' ? 'Received! We will contact you soon.' : 'تم استلام رسالتك وسيتم التواصل معك قريباً.'; e.target.reset(); }
   };
+
+  const reportedErrs = new Set();
+  function reportUxError(category, title, reason) {
+    try {
+      const key = category + '|' + reason;
+      if (!reason || reportedErrs.has(key)) return;
+      reportedErrs.add(key);
+      fetch(API + '?action=public_error_log', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category, title, reason: String(reason).slice(0, 300), page: location.pathname + location.hash })
+      }).catch(() => {});
+    } catch (_) {}
+  }
+  window.addEventListener('error', (ev) => {
+    if (ev && ev.message) reportUxError('ux', 'خطأ في واجهة المتجر (JS)', ev.message);
+  });
+  window.addEventListener('unhandledrejection', (ev) => {
+    if (ev && ev.reason) reportUxError('ux', 'فشل اتصال أو وعد غير معالج', String(ev.reason));
+  });
 
   saveCart();
   syncCustomLang(getLang());

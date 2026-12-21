@@ -193,6 +193,66 @@ function wc_configured(array $data): bool {
     return $url !== '' && $ck !== '' && $cs !== '';
 }
 
+function log_panel_error(array &$data, string $category, string $title, string $reason, string $fixStep, array $meta = []): void {
+    $allowed = ['payment', 'shipping', 'ux'];
+    $cat = in_array($category, $allowed, true) ? $category : 'ux';
+    if (!isset($data['error_logs']) || !is_array($data['error_logs'])) {
+        $data['error_logs'] = [];
+    }
+    $entry = [
+        'id' => bin2hex(random_bytes(6)),
+        'category' => $cat,
+        'title' => substr(trim($title), 0, 140),
+        'reason' => substr(trim($reason), 0, 400),
+        'fix_step' => substr(trim($fixStep), 0, 400),
+        'order_number' => substr(trim((string)($meta['order_number'] ?? '')), 0, 40),
+        'page' => substr(trim((string)($meta['page'] ?? '')), 0, 140),
+        'created_at' => gmdate('c'),
+        'resolved' => false,
+    ];
+    array_unshift($data['error_logs'], $entry);
+    if (count($data['error_logs']) > 150) {
+        $data['error_logs'] = array_slice($data['error_logs'], 0, 150);
+    }
+}
+
+function paymennt_request(array $cfg, string $method, string $path, ?array $body = null): array {
+    $apiKey = trim((string)($cfg['api_key'] ?? ''));
+    $apiSecret = trim((string)($cfg['api_secret'] ?? ''));
+    $mode = (($cfg['mode'] ?? 'test') === 'live') ? 'live' : 'test';
+    if ($apiKey === '' || $apiSecret === '') {
+        return ['ok' => false, 'status' => 424, 'error' => 'Paymennt API Key / Secret are missing.'];
+    }
+    $base = ($mode === 'live') ? 'https://api.paymennt.com/mer/v2.0/' : 'https://api.test.paymennt.com/mer/v2.0/';
+    $url = $base . ltrim($path, '/');
+    $ch = curl_init($url);
+    $headers = [
+        'Accept: application/json',
+        'X-Paymennt-Api-Key: ' . $apiKey,
+        'X-Paymennt-Api-Secret: ' . $apiSecret,
+    ];
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_CUSTOMREQUEST, strtoupper($method));
+    curl_setopt($ch, CURLOPT_TIMEOUT, 20);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+    if ($body !== null) {
+        $headers[] = 'Content-Type: application/json';
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+    curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+    $raw = curl_exec($ch);
+    $err = curl_error($ch);
+    $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    if ($raw === false) {
+        return ['ok' => false, 'status' => 502, 'error' => 'Paymennt connection failed: ' . $err];
+    }
+    $decoded = json_decode($raw, true);
+    $ok = ($status >= 200 && $status < 300) && (!is_array($decoded) || !isset($decoded['success']) || $decoded['success'] !== false);
+    $msg = is_array($decoded) ? (string)($decoded['message'] ?? $decoded['error'] ?? '') : '';
+    return ['ok' => $ok, 'status' => $status, 'data' => $decoded, 'error' => $ok ? null : ($msg ?: ('HTTP ' . $status))];
+}
+
 function wc_request(array $data, string $method, string $endpoint, ?array $body = null, array $query = []): array {
     [$baseUrl, $ck, $cs] = wc_credentials($data);
     if ($baseUrl === '' || $ck === '' || $cs === '') {
@@ -1615,16 +1675,245 @@ switch ($action) {
         ];
         $res = wc_request($data, 'POST', 'orders', $payload);
         if (!$res['ok']) {
+            log_panel_error(
+                $data,
+                'shipping',
+                'فشل إنشاء الطلب / الشحنة في WooCommerce',
+                (string)($res['error'] ?? 'HTTP ' . ($res['status'] ?? 500)),
+                'تحقق من مفاتيح WooCommerce REST API وصلاحية عنوان الشحن والإمارة في تبويب الإعدادات.',
+                ['page' => 'checkout']
+            );
+            save_panel_data($data);
             json_response(['ok' => false, 'error' => $res['error']], $res['status']);
         }
+
+        $orderId = $res['data']['id'] ?? null;
+        $orderNumber = (string)($res['data']['number'] ?? $orderId ?? '');
+        $orderTotal = (float)($res['data']['total'] ?? ($subtotal + (float)$shipTotal));
+        $paymentUrl = null;
+        $paymentError = null;
+
+        $payCfg = is_array($data['integrations']['paymennt'] ?? null) ? $data['integrations']['paymennt'] : [];
+        if (!empty($payCfg['connected']) && !empty($payCfg['api_key']) && !empty($payCfg['api_secret'])) {
+            $nameParts = preg_split('/\s+/', $name, 2);
+            $payRes = paymennt_request($payCfg, 'POST', 'checkout/web', [
+                'orderId' => $orderNumber,
+                'currency' => 'AED',
+                'amount' => round($orderTotal, 2),
+                'allowedPaymentMethods' => ['CARD'],
+                'customer' => [
+                    'id' => $orderNumber,
+                    'firstName' => $nameParts[0] ?? $name,
+                    'lastName' => $nameParts[1] ?? 'AlBariq',
+                    'email' => filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : 'guest@albariq.ae',
+                    'phone' => '+971' . substr($digits, -9),
+                ],
+                'billingAddress' => [
+                    'name' => $name,
+                    'address1' => $address,
+                    'city' => $emirate,
+                    'country' => 'AE',
+                ],
+                'returnUrl' => 'https://albariq.ae/?order=' . rawurlencode($orderNumber),
+                'language' => 'AR',
+            ]);
+            if ($payRes['ok'] && !empty($payRes['data']['result']['redirectUrl'])) {
+                $paymentUrl = (string)$payRes['data']['result']['redirectUrl'];
+            } else {
+                $paymentError = (string)($payRes['error'] ?? 'Paymennt checkout error');
+                log_panel_error(
+                    $data,
+                    'payment',
+                    'فشل إنشاء رابط الدفع Paymennt للطلب #' . $orderNumber,
+                    $paymentError . ' (HTTP ' . ($payRes['status'] ?? 0) . ')',
+                    'افتح تبويب "الربط والتكامل" ← Paymennt، وتأكد من مطابقة API Key و API Secret مع وضع التشغيل (Test أو Live).',
+                    ['order_number' => $orderNumber, 'page' => 'checkout']
+                );
+                save_panel_data($data);
+            }
+        }
+
+        $shipCfg = is_array($data['integrations']['quiqup'] ?? null) ? $data['integrations']['quiqup'] : [];
+        if (isset($shipCfg['connected']) && !$shipCfg['connected']) {
+            log_panel_error(
+                $data,
+                'shipping',
+                'شركة الشحن Quiqup مفصولة أثناء استلام الطلب #' . $orderNumber,
+                'تم تسجيل الطلب لكن تكامل الشحن معطل في لوحة التحكم.',
+                'افتح تبويب "الربط والتكامل" ← Quiqup واضغط "إعادة الربط" وتأكد من عنوان الاستلام.',
+                ['order_number' => $orderNumber, 'page' => 'checkout']
+            );
+            save_panel_data($data);
+        }
+
         json_response([
             'ok' => true,
-            'order_id' => $res['data']['id'] ?? null,
-            'order_number' => $res['data']['number'] ?? null,
+            'order_id' => $orderId,
+            'order_number' => $orderNumber,
             'total' => $res['data']['total'] ?? null,
             'currency' => $res['data']['currency'] ?? 'AED',
             'free_shipping' => $isFree,
+            'payment_url' => $paymentUrl,
+            'payment_error' => $paymentError,
         ]);
+    }
+
+    case 'error_logs': {
+        require_auth();
+        $logs = is_array($data['error_logs'] ?? null) ? $data['error_logs'] : [];
+        $cat = trim((string)($_GET['category'] ?? 'all'));
+        $counts = ['all' => count($logs), 'payment' => 0, 'shipping' => 0, 'ux' => 0, 'unresolved' => 0];
+        foreach ($logs as $row) {
+            $c = (string)($row['category'] ?? 'ux');
+            if (isset($counts[$c])) $counts[$c]++;
+            if (empty($row['resolved'])) $counts['unresolved']++;
+        }
+        $filtered = ($cat === 'all' || !in_array($cat, ['payment', 'shipping', 'ux'], true))
+            ? $logs
+            : array_values(array_filter($logs, static fn($r) => ($r['category'] ?? '') === $cat));
+        json_response(['ok' => true, 'logs' => $filtered, 'counts' => $counts]);
+    }
+
+    case 'resolve_error_log': {
+        require_auth();
+        if ($method !== 'POST') {
+            json_response(['ok' => false, 'error' => 'Method not allowed'], 405);
+        }
+        require_csrf();
+        $body = read_json_body();
+        $id = trim((string)($body['id'] ?? ''));
+        $clearResolved = !empty($body['clear_resolved']);
+        if (!isset($data['error_logs']) || !is_array($data['error_logs'])) {
+            $data['error_logs'] = [];
+        }
+        if ($clearResolved) {
+            $data['error_logs'] = array_values(array_filter($data['error_logs'], static fn($r) => empty($r['resolved'])));
+        } else {
+            foreach ($data['error_logs'] as &$row) {
+                if (($row['id'] ?? '') === $id) {
+                    $row['resolved'] = true;
+                    $row['resolved_at'] = gmdate('c');
+                }
+            }
+            unset($row);
+        }
+        save_panel_data($data);
+        json_response(['ok' => true]);
+    }
+
+    case 'diagnose_integrations': {
+        require_auth();
+        $checks = [];
+
+        // 1) WooCommerce Store & Shipping Zones check
+        $wcRes = wc_request($data, 'GET', 'products', null, ['per_page' => 1]);
+        $zonesRes = wc_request($data, 'GET', 'shipping/zones');
+        $gwRes = wc_request($data, 'GET', 'payment_gateways');
+        $wcOk = $wcRes['ok'];
+        $checks['woocommerce'] = [
+            'ok' => $wcOk,
+            'status' => $wcRes['status'] ?? 0,
+            'message' => $wcOk ? 'متصل بنجاح بمتجر WooCommerce' : ('تعذر الاتصال: ' . ($wcRes['error'] ?? 'HTTP error')),
+            'fix_step' => $wcOk ? '' : 'راجع رابط المتجر ومفاتيح WooCommerce REST API في الإعدادات.',
+        ];
+
+        // 2) Paymennt Gateway check (Panel API + WooCommerce gateway)
+        $payCfg = is_array($data['integrations']['paymennt'] ?? null) ? $data['integrations']['paymennt'] : [];
+        $payMode = (($payCfg['mode'] ?? 'test') === 'live') ? 'live' : 'test';
+        $hasPanelKeys = !empty($payCfg['api_key']) && !empty($payCfg['api_secret']);
+        $wcPaymenntEnabled = false;
+        if ($gwRes['ok'] && is_array($gwRes['data'])) {
+            foreach ($gwRes['data'] as $gw) {
+                if (stripos((string)($gw['id'] ?? ''), 'paymennt') !== false && !empty($gw['enabled'])) {
+                    $wcPaymenntEnabled = true;
+                }
+            }
+        }
+        $payApiOk = false;
+        $payMsg = '';
+        $payFix = '';
+        if (!$hasPanelKeys) {
+            $payMsg = $wcPaymenntEnabled
+                ? 'مفاتيح Paymennt غير مضافة داخل لوحة التحكم (مفعّلة فقط داخل ووردبريس)'
+                : 'مفاتيح Paymennt API Key و API Secret غير مضافة بعد.';
+            $payFix = 'افتح تبويب "الربط والتكامل" ← اضغط إعدادات Paymennt وأدخل API Key و API Secret واختر الوضع (Test أو Live).';
+            log_panel_error($data, 'payment', 'مفاتيح Paymennt غير مكتملة في لوحة التحكم', $payMsg, $payFix);
+        } else {
+            // Safe read-only auth check against Paymennt API
+            $probe = paymennt_request($payCfg, 'GET', 'checkout/invalid-probe-id');
+            // 400/404 with valid API key means authentication succeeded; 401/403 means bad keys or wrong mode
+            $st = (int)($probe['status'] ?? 0);
+            if ($st === 401 || $st === 403 || $st === 0 || $st >= 500) {
+                $payMsg = 'رفضت بوابة Paymennt المصادقة (HTTP ' . $st . ') — تأكد من المفاتيح أو وضع ' . strtoupper($payMode);
+                $payFix = 'تحقق من أن API Key و API Secret يتطابقان مع وضع (' . strtoupper($payMode) . ') داخل حساب Paymennt، وأعد حفظهما في تبويب الربط والتكامل.';
+                log_panel_error($data, 'payment', 'فشل فحص الاتصال ببوابة Paymennt', $payMsg, $payFix);
+            } else {
+                $payApiOk = true;
+                $payMsg = 'متصل وبالمصادقة سليمة (' . strtoupper($payMode) . ')' . ($wcPaymenntEnabled ? ' + إضافة WooCommerce مفعّلة' : '');
+            }
+        }
+        $checks['paymennt'] = [
+            'ok' => $payApiOk,
+            'mode' => $payMode,
+            'wc_gateway_enabled' => $wcPaymenntEnabled,
+            'message' => $payMsg,
+            'fix_step' => $payFix,
+        ];
+
+        // 3) Quiqup Shipping check
+        $shipCfg = is_array($data['integrations']['quiqup'] ?? null) ? $data['integrations']['quiqup'] : [];
+        $shipConnected = !isset($shipCfg['connected']) || (bool)$shipCfg['connected'];
+        $hasPickup = trim((string)($shipCfg['pickup_address'] ?? '')) !== '';
+        $hasZones = $zonesRes['ok'] && is_array($zonesRes['data']) && count($zonesRes['data']) > 0;
+        $shipOk = $shipConnected && $hasPickup && $hasZones;
+        $shipMsg = $shipOk
+            ? 'ربط الشحن مفعّل (' . count($zonesRes['data']) . ' مناطق شحن في المتجر + عنوان استلام جاهز)'
+            : (!$shipConnected ? 'ربط Quiqup مفصول في لوحة التحكم' : (!$hasPickup ? 'عنوان الاستلام غير مضبوط' : 'لا توجد مناطق شحن مضبوطة في WooCommerce'));
+        $shipFix = $shipOk ? '' : 'افتح تبويب "الربط والتكامل" ← Quiqup وتأكد من تفعيل الربط وإدخال عنوان الاستلام وأسعار Next Day / Same Day.';
+        if (!$shipOk) {
+            log_panel_error($data, 'shipping', 'ملاحظة في إعدادات الشحن Quiqup', $shipMsg, $shipFix);
+        }
+        $checks['quiqup'] = [
+            'ok' => $shipOk,
+            'mode' => (string)($shipCfg['mode'] ?? 'live'),
+            'pickup_address' => (string)($shipCfg['pickup_address'] ?? ''),
+            'message' => $shipMsg,
+            'fix_step' => $shipFix,
+        ];
+
+        save_panel_data($data);
+        json_response(['ok' => true, 'checks' => $checks, 'ready_for_test_order' => ($wcOk && $shipOk)]);
+    }
+
+    case 'public_error_log': {
+        if ($method !== 'POST') {
+            json_response(['ok' => false, 'error' => 'Method not allowed'], 405);
+        }
+        if (is_action_rate_limited($data, 'public_error_log', 20, 600)) {
+            json_response(['ok' => false, 'error' => 'Rate limited'], 429);
+        }
+        $body = read_json_body();
+        $cat = (string)($body['category'] ?? 'ux');
+        if (!in_array($cat, ['payment', 'shipping', 'ux'], true)) {
+            $cat = 'ux';
+        }
+        $title = trim((string)($body['title'] ?? 'خطأ في تجربة العميل'));
+        $reason = trim((string)($body['reason'] ?? ''));
+        $page = trim((string)($body['page'] ?? 'storefront'));
+        if ($reason === '') {
+            json_response(['ok' => false, 'error' => 'Empty reason'], 400);
+        }
+        $fix = 'افحص القسم المتأثر في المتجر وتأكد من اتصال الخادم وسرعة الاستجابة.';
+        if ($cat === 'payment' || stripos($reason, 'pay') !== false) {
+            $cat = 'payment';
+            $fix = 'راجع إعدادات Paymennt في تبويب الربط والتكامل وتأكد من صلاحية المفاتيح ووضع Test/Live.';
+        } elseif ($cat === 'shipping' || stripos($reason, 'ship') !== false || stripos($reason, 'address') !== false) {
+            $cat = 'shipping';
+            $fix = 'راجع مناطق الشحن وأسعار التوصيل وإعدادات Quiqup في تبويب الربط والتكامل.';
+        }
+        log_panel_error($data, $cat, $title, $reason, $fix, ['page' => $page]);
+        save_panel_data($data);
+        json_response(['ok' => true]);
     }
 
     default:

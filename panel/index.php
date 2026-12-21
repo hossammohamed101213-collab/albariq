@@ -788,8 +788,26 @@ header('Expires: 0');
       </div>
     </section>
 
-    <!-- NOTIFICATIONS -->
+    <!-- NOTIFICATIONS & ERROR DIAGNOSTICS -->
     <section id="tab-notifications" class="hidden">
+      <div class="card" style="margin-bottom:16px">
+        <div class="toolbar" style="justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+          <h3 style="margin:0">🚨 الأخطاء والتشخيص (الدفع • الشحن • تجربة العميل)</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-primary btn-sm" type="button" onclick="runDiagnostics()">🔍 فحص الربط الآن</button>
+            <button class="btn btn-ghost btn-sm" type="button" onclick="clearResolvedErrors()">🧹 مسح المحلول</button>
+          </div>
+        </div>
+        <div class="toolbar" style="gap:8px;margin-bottom:14px;flex-wrap:wrap" id="errFilterBar">
+          <button class="btn btn-primary btn-sm" type="button" data-err-cat="all" onclick="loadErrorLogs('all')">الكل (<span id="errCntAll">0</span>)</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-err-cat="payment" onclick="loadErrorLogs('payment')">💳 أوبشن أخطاء الدفع (<span id="errCntPay">0</span>)</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-err-cat="shipping" onclick="loadErrorLogs('shipping')">🚚 أوبشن أخطاء الشحن (<span id="errCntShip">0</span>)</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-err-cat="ux" onclick="loadErrorLogs('ux')">👤 تجربة العميل (<span id="errCntUx">0</span>)</button>
+        </div>
+        <div id="diagResultInline"></div>
+        <div id="errorLogsList"></div>
+      </div>
+
       <div class="card">
         <div class="toolbar" style="justify-content:space-between;margin-bottom:14px">
           <h3 style="margin:0" data-i18n="notifTitle">الإشعارات والتنبيهات</h3>
@@ -818,6 +836,16 @@ header('Expires: 0');
 
     <!-- INTEGRATIONS -->
     <section id="tab-integrations" class="hidden">
+      <div class="card" style="margin-bottom:16px">
+        <div class="toolbar" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+          <div>
+            <h3 style="margin:0 0 4px">🔍 فحص الربط المباشر (الدفع والشحن والمتجر)</h3>
+            <div class="muted">يفحص مفاتيح Paymennt، مناطق الشحن و Quiqup، واتصال WooCommerce ويعطيك خطوة التصحيح فوراً.</div>
+          </div>
+          <button class="btn btn-primary btn-sm" type="button" onclick="runDiagnostics()">فحص الربط الآن</button>
+        </div>
+        <div id="diagReportBox" style="margin-top:12px"></div>
+      </div>
       <div class="grid-3" id="integrationsGrid"></div>
     </section>
 
@@ -1236,8 +1264,95 @@ window.showTab = (tab) => {
   if (tab === 'products') loadProducts();
   if (tab === 'inventory') loadInventory();
   if (tab === 'orders') loadOrders();
+  if (tab === 'notifications') loadErrorLogs(activeErrCat);
   if (tab === 'feedback') loadFeedback();
   if (tab === 'integrations') loadIntegrations();
+};
+
+let activeErrCat = 'all';
+window.loadErrorLogs = async (cat = 'all') => {
+  activeErrCat = cat;
+  document.querySelectorAll('#errFilterBar button').forEach(b => {
+    const on = b.dataset.errCat === cat;
+    b.classList.toggle('btn-primary', on);
+    b.classList.toggle('btn-ghost', !on);
+  });
+  const r = await api('error_logs', { query: { category: cat } });
+  if (!r.ok) return;
+  const c = r.data.counts || {};
+  if ($('errCntAll')) $('errCntAll').textContent = c.all || 0;
+  if ($('errCntPay')) $('errCntPay').textContent = c.payment || 0;
+  if ($('errCntShip')) $('errCntShip').textContent = c.shipping || 0;
+  if ($('errCntUx')) $('errCntUx').textContent = c.ux || 0;
+  const list = r.data.logs || [];
+  const host = $('errorLogsList');
+  if (!host) return;
+  if (!list.length) {
+    host.innerHTML = '<div class="muted" style="padding:14px;text-align:center;background:var(--soft);border-radius:12px">✅ لا توجد أخطاء مسجّلة في هذا القسم حالياً.</div>';
+    return;
+  }
+  const catMeta = {
+    payment: ['💳 أخطاء الدفع', 'badge-err'],
+    shipping: ['🚚 أخطاء الشحن', 'badge-warn'],
+    ux: ['👤 تجربة العميل', 'badge-warn'],
+  };
+  host.innerHTML = list.map(row => {
+    const m = catMeta[row.category] || catMeta.ux;
+    return `<div style="border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:10px;background:${row.resolved ? 'var(--soft)' : '#fff'};opacity:${row.resolved ? '.68' : '1'}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="badge ${m[1]}">${m[0]}</span>
+          <strong>${esc(row.title)}</strong>
+          ${row.order_number ? `<span class="badge badge-ok">#${esc(row.order_number)}</span>` : ''}
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="muted" style="font-size:11px">${esc((row.created_at || '').slice(0, 16).replace('T', ' '))}</span>
+          ${row.resolved ? '<span class="badge badge-ok">تم الحل ✓</span>' : `<button class="btn btn-ghost btn-sm" type="button" onclick="resolveErrorLog('${esc(row.id)}')">تم الحل ✓</button>`}
+        </div>
+      </div>
+      <div style="font-size:13px;color:var(--ink);margin-bottom:6px"><strong>السبب:</strong> ${esc(row.reason)}</div>
+      <div style="font-size:12.5px;background:#fef3c7;color:#92400e;padding:8px 10px;border-radius:10px"><strong>خطوة التصحيح:</strong> ${esc(row.fix_step)}</div>
+    </div>`;
+  }).join('');
+};
+
+window.resolveErrorLog = async (id) => {
+  const r = await api('resolve_error_log', { method: 'POST', body: { id } });
+  if (r.ok) { toast('تم التعليم كمحلول'); loadErrorLogs(activeErrCat); }
+};
+
+window.clearResolvedErrors = async () => {
+  const r = await api('resolve_error_log', { method: 'POST', body: { clear_resolved: true } });
+  if (r.ok) { toast('تم المسح'); loadErrorLogs(activeErrCat); }
+};
+
+window.runDiagnostics = async () => {
+  const targets = [$('diagReportBox'), $('diagResultInline')].filter(Boolean);
+  targets.forEach(el => { el.innerHTML = '<div class="muted">جاري فحص الدفع والشحن والمتجر...</div>'; });
+  const r = await api('diagnose_integrations');
+  if (!r.ok) {
+    targets.forEach(el => { el.innerHTML = '<div class="badge badge-err">تعذر إجراء الفحص</div>'; });
+    return;
+  }
+  const ch = r.data.checks || {};
+  const rows = [
+    ['🛒 متجر WooCommerce', ch.woocommerce],
+    ['💳 بوابة الدفع Paymennt', ch.paymennt],
+    ['🚚 شركة الشحن Quiqup', ch.quiqup],
+  ];
+  const html = rows.map(([label, item]) => {
+    const ok = !!(item && item.ok);
+    return `<div style="border:1px solid ${ok ? '#a7f3d0' : '#fecaca'};background:${ok ? '#ecfdf5' : '#fef2f2'};border-radius:12px;padding:10px 12px;margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <strong>${label}</strong>
+        <span class="badge ${ok ? 'badge-ok' : 'badge-err'}">${ok ? 'شغال ✓' : 'يحتاج مراجعة ✕'}</span>
+      </div>
+      <div style="font-size:13px;margin-top:4px">${esc(item?.message || '')}</div>
+      ${item?.fix_step ? `<div style="font-size:12.5px;margin-top:6px;background:#fff;padding:7px 10px;border-radius:8px;color:#991b1b"><strong>خطوة التصحيح:</strong> ${esc(item.fix_step)}</div>` : ''}
+    </div>`;
+  }).join('') + `<div style="font-size:13px;font-weight:700;margin-top:6px">${r.data.ready_for_test_order ? '✅ المتجر جاهز لاستقبال طلب تجريبي الآن.' : '⚠️ أصلح البنود الحمراء أولاً قبل تجربة الطلب.'}</div>`;
+  targets.forEach(el => { el.innerHTML = html; });
+  if (state.currentTab === 'notifications') loadErrorLogs(activeErrCat);
 };
 
 function renderCharts(cats, pricedCount, missingCount, inStock, lowCount, outCount) {
