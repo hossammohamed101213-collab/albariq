@@ -21,7 +21,7 @@ header('Expires: 0');
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Cinzel:wght@700;800&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <style>
   :root {
     --bg: #f4f1ea;
@@ -1486,12 +1486,25 @@ function intStatusBadge(info) {
 let anCatChartObj = null;
 let anHealthChartObj = null;
 
+async function fetchDashFast() {
+  const now = Date.now();
+  if (state._dashCache && (now - state._dashCacheAt) < 30000) {
+    return { ok: true, data: state._dashCache };
+  }
+  const dashRes = await api('dashboard');
+  if (dashRes.ok) {
+    state._dashCache = dashRes.data;
+    state._dashCacheAt = now;
+  }
+  return dashRes;
+}
+
 async function loadAnalytics() {
   if (!state.wcConfigured) return;
-  const [dashRes, prodRes] = await Promise.all([api('dashboard'), api('products', { query: { per_page: 100 } })]);
+  const dashRes = await fetchDashFast();
   if (!dashRes.ok) return toast(dashRes.data.error || 'Error');
   const s = dashRes.data.stats;
-  const allProds = prodRes.ok ? (prodRes.data.products || []) : [];
+  const allProds = dashRes.data.products_snapshot || [];
   const pricedCount = allProds.filter(p => String(p.regular_price || '').trim() !== '').length;
   const missingCount = Math.max(0, allProds.length - pricedCount);
   $('anTotal').textContent = s.total_products;
@@ -1689,10 +1702,10 @@ window.selectCat = (catId) => { state.activeCat = catId; renderCatChips(); loadP
 async function loadDashboard() {
   renderIntegrations();
   if (!state.wcConfigured) return;
-  const [dashRes, prodRes] = await Promise.all([api('dashboard'), api('products', { query: { per_page: 100 } })]);
+  const dashRes = await fetchDashFast();
   if (!dashRes.ok) return toast(dashRes.data.error || 'Error');
   const s = dashRes.data.stats;
-  const allProds = prodRes.ok ? (prodRes.data.products || []) : [];
+  const allProds = dashRes.data.products_snapshot || [];
   const pricedCount = allProds.filter(p => String(p.regular_price || '').trim() !== '').length;
   const missingCount = Math.max(0, allProds.length - pricedCount);
 

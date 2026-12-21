@@ -179,6 +179,49 @@ function require_auth(): void {
     if (empty($_SESSION['albariq_admin_auth'])) {
         json_response(['ok' => false, 'error' => 'Unauthorized'], 401);
     }
+    // Release session file lock on read requests so parallel API calls execute concurrently
+    if (strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && session_status() === PHP_SESSION_ACTIVE) {
+        @session_write_close();
+    }
+}
+
+function panel_cache_dir(): string {
+    $dir = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'abq_panel_cache';
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0755, true);
+    }
+    return $dir;
+}
+
+function panel_cache_get(string $key, int $ttl = 45): ?array {
+    if (!empty($_GET['fresh'])) {
+        return null;
+    }
+    $file = panel_cache_dir() . DIRECTORY_SEPARATOR . preg_replace('/[^a-zA-Z0-9_-]/', '_', $key) . '.json';
+    if (!is_file($file)) {
+        return null;
+    }
+    $age = time() - (int)@filemtime($file);
+    if ($age < 0 || $age > $ttl) {
+        return null;
+    }
+    $raw = @file_get_contents($file);
+    $dec = $raw ? json_decode($raw, true) : null;
+    return is_array($dec) ? $dec : null;
+}
+
+function panel_cache_set(string $key, array $val): void {
+    $file = panel_cache_dir() . DIRECTORY_SEPARATOR . preg_replace('/[^a-zA-Z0-9_-]/', '_', $key) . '.json';
+    @file_put_contents($file, json_encode($val, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
+}
+
+function panel_cache_flush(): void {
+    $files = @glob(panel_cache_dir() . DIRECTORY_SEPARATOR . '*.json');
+    if (is_array($files)) {
+        foreach ($files as $f) {
+            @unlink($f);
+        }
+    }
 }
 
 function wc_credentials(array $data): array {
@@ -477,6 +520,10 @@ switch ($action) {
         if (!wc_configured($data)) {
             json_response(['ok' => true, 'wc_configured' => false]);
         }
+        $cached = panel_cache_get('dashboard', 45);
+        if ($cached !== null) {
+            json_response($cached);
+        }
         $productsRes = wc_request($data, 'GET', 'products', null, ['per_page' => 100, 'status' => 'any']);
         $ordersRes = wc_request($data, 'GET', 'orders', null, ['per_page' => 15, 'orderby' => 'date', 'order' => 'desc']);
         if (!$productsRes['ok']) {
@@ -526,7 +573,7 @@ switch ($action) {
             }
         }
 
-        json_response([
+        $dashPayload = [
             'ok' => true,
             'wc_configured' => true,
             'currency' => STORE_CURRENCY,
@@ -541,13 +588,20 @@ switch ($action) {
             ],
             'low_stock' => array_slice($lowStock, 0, 10),
             'recent_orders' => array_slice($orders, 0, 8),
-        ]);
+            'products_snapshot' => $products,
+        ];
+        panel_cache_set('dashboard', $dashPayload);
+        json_response($dashPayload);
     }
 
     case 'categories': {
         require_auth();
         if (!wc_configured($data)) {
             json_response(['ok' => true, 'wc_configured' => false, 'categories' => []]);
+        }
+        $cachedCats = panel_cache_get('categories', 90);
+        if ($cachedCats !== null) {
+            json_response($cachedCats);
         }
         $res = wc_request($data, 'GET', 'products/categories', null, ['per_page' => 100, 'hide_empty' => false]);
         if (!$res['ok']) {
@@ -559,7 +613,9 @@ switch ($action) {
             }
             return $c;
         }, is_array($res['data'] ?? null) ? $res['data'] : []);
-        json_response(['ok' => true, 'categories' => $cats]);
+        $catPayload = ['ok' => true, 'categories' => $cats];
+        panel_cache_set('categories', $catPayload);
+        json_response($catPayload);
     }
 
     case 'products': {
@@ -581,17 +637,28 @@ switch ($action) {
         if (!empty($_GET['stock_status']) && in_array($_GET['stock_status'], ['instock', 'outofstock', 'onbackorder'], true)) {
             $query['stock_status'] = $_GET['stock_status'];
         }
+        $cacheKey = 'products_' . md5(json_encode($query));
+        if (empty($query['search'])) {
+            $cachedProds = panel_cache_get($cacheKey, 45);
+            if ($cachedProds !== null) {
+                json_response($cachedProds);
+            }
+        }
         $res = wc_request($data, 'GET', 'products', null, $query);
         if (!$res['ok']) {
             json_response(['ok' => false, 'error' => $res['error']], $res['status']);
         }
-        json_response([
+        $prodPayload = [
             'ok' => true,
             'wc_configured' => true,
             'products' => $res['data'] ?? [],
             'total' => $res['total'] ?? count($res['data'] ?? []),
             'total_pages' => $res['total_pages'] ?? 1,
-        ]);
+        ];
+        if (empty($query['search'])) {
+            panel_cache_set($cacheKey, $prodPayload);
+        }
+        json_response($prodPayload);
     }
 
     case 'update_product': {
@@ -642,6 +709,7 @@ switch ($action) {
         if (!$res['ok']) {
             json_response(['ok' => false, 'error' => $res['error']], $res['status']);
         }
+        panel_cache_flush();
         json_response(['ok' => true, 'product' => $res['data']]);
     }
 
@@ -697,6 +765,7 @@ switch ($action) {
         if (!$res['ok']) {
             json_response(['ok' => false, 'error' => $res['error']], $res['status']);
         }
+        panel_cache_flush();
         json_response(['ok' => true, 'product' => $res['data']]);
     }
 
@@ -715,6 +784,7 @@ switch ($action) {
         if (!$res['ok']) {
             json_response(['ok' => false, 'error' => $res['error']], $res['status']);
         }
+        panel_cache_flush();
         json_response(['ok' => true, 'deleted_id' => $id]);
     }
 
@@ -732,16 +802,23 @@ switch ($action) {
         if (!empty($_GET['status']) && $_GET['status'] !== 'any') {
             $query['status'] = trim((string)$_GET['status']);
         }
+        $ordKey = 'orders_' . md5(json_encode($query));
+        $cachedOrd = panel_cache_get($ordKey, 30);
+        if ($cachedOrd !== null) {
+            json_response($cachedOrd);
+        }
         $res = wc_request($data, 'GET', 'orders', null, $query);
         if (!$res['ok']) {
             json_response(['ok' => false, 'error' => $res['error']], $res['status']);
         }
-        json_response([
+        $ordPayload = [
             'ok' => true,
             'wc_configured' => true,
             'orders' => $res['data'] ?? [],
             'total' => $res['total'] ?? count($res['data'] ?? []),
-        ]);
+        ];
+        panel_cache_set($ordKey, $ordPayload);
+        json_response($ordPayload);
     }
 
     case 'update_order_status': {
