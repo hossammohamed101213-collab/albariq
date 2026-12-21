@@ -1840,11 +1840,11 @@ switch ($action) {
             log_panel_error($data, 'payment', 'مفاتيح Paymennt غير مكتملة في لوحة التحكم', $payMsg, $payFix);
         } else {
             // Safe read-only auth check against Paymennt API
-            $probe = paymennt_request($payCfg, 'GET', 'checkout/invalid-probe-id');
-            // 400/404 with valid API key means authentication succeeded; 401/403 means bad keys or wrong mode
+            $probe = paymennt_request($payCfg, 'GET', 'checkout?page=0&size=1');
             $st = (int)($probe['status'] ?? 0);
+            $probeErr = trim((string)($probe['error'] ?? ''));
             if ($st === 401 || $st === 403 || $st === 0 || $st >= 500) {
-                $payMsg = 'رفضت بوابة Paymennt المصادقة (HTTP ' . $st . ') — تأكد من المفاتيح أو وضع ' . strtoupper($payMode);
+                $payMsg = 'رفضت بوابة Paymennt الاتصال (HTTP ' . $st . ($probeErr !== '' ? ' — ' . $probeErr : '') . ') — تأكد من المفاتيح أو وضع ' . strtoupper($payMode);
                 $payFix = 'تحقق من أن API Key و API Secret يتطابقان مع وضع (' . strtoupper($payMode) . ') داخل حساب Paymennt، وأعد حفظهما في تبويب الربط والتكامل.';
                 log_panel_error($data, 'payment', 'فشل فحص الاتصال ببوابة Paymennt', $payMsg, $payFix);
             } else {
@@ -1861,8 +1861,12 @@ switch ($action) {
         ];
 
         // 3) Quiqup Shipping check
-        $shipCfg = is_array($data['integrations']['quiqup'] ?? null) ? $data['integrations']['quiqup'] : [];
-        $shipConnected = !isset($shipCfg['connected']) || (bool)$shipCfg['connected'];
+        $shipCfg = array_merge([
+            'connected' => true,
+            'mode' => 'live',
+            'pickup_address' => 'Al Yousufi Bldg - Shop No. 9 Corniche St - Al Majaz 2 - Sharjah',
+        ], is_array($data['integrations']['quiqup'] ?? null) ? $data['integrations']['quiqup'] : []);
+        $shipConnected = (bool)$shipCfg['connected'];
         $hasPickup = trim((string)($shipCfg['pickup_address'] ?? '')) !== '';
         $hasZones = $zonesRes['ok'] && is_array($zonesRes['data']) && count($zonesRes['data']) > 0;
         $shipOk = $shipConnected && $hasPickup && $hasZones;
