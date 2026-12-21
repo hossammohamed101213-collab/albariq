@@ -1545,6 +1545,10 @@ switch ($action) {
         if (!wc_configured($data)) {
             json_response(['ok' => true, 'products' => []]);
         }
+        $cachedCat = panel_cache_get('public_catalog', 25);
+        if ($cachedCat !== null) {
+            json_response($cachedCat);
+        }
         $res = wc_request($data, 'GET', 'products', null, ['per_page' => 100, 'status' => 'publish']);
         $items = [];
         if ($res['ok'] && is_array($res['data'])) {
@@ -1556,6 +1560,9 @@ switch ($action) {
                     }
                     return '';
                 };
+                $regPrice = (string)($p['regular_price'] ?? '');
+                $salePrice = (string)($p['sale_price'] ?? '');
+                $effPrice = (string)($p['price'] !== '' ? $p['price'] : ($salePrice !== '' ? $salePrice : $regPrice));
                 $items[] = [
                     'id' => (int)$p['id'],
                     'sku' => (string)($p['sku'] ?? ''),
@@ -1563,14 +1570,19 @@ switch ($action) {
                     'name_ar' => $find('_albariq_name_ar'),
                     'notes_ar' => $find('_albariq_notes_ar'),
                     'notes_en' => $find('_albariq_notes_en'),
-                    'price' => (string)($p['price'] !== '' ? $p['price'] : ($p['regular_price'] ?? '')),
+                    'price' => $effPrice,
+                    'regular_price' => $regPrice,
+                    'sale_price' => $salePrice,
+                    'on_sale' => !empty($p['on_sale']) && $salePrice !== '',
                     'image' => $p['images'][0]['src'] ?? $find('_albariq_image_url'),
                     'category' => $p['categories'][0]['name'] ?? '',
                     'stock_status' => (string)($p['stock_status'] ?? 'instock'),
                 ];
             }
         }
-        json_response(['ok' => true, 'products' => $items]);
+        $catOut = ['ok' => true, 'products' => $items];
+        panel_cache_set('public_catalog', $catOut);
+        json_response($catOut);
     }
 
     case 'store_settings': {

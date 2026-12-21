@@ -16,9 +16,9 @@
   <link rel="preload" as="image" href="https://albariq.ae/images/s_pedestal.webp">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=El+Messiri:wght@500;600;700&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/storefront/styles.css?v=9">
+  <link rel="stylesheet" href="/storefront/styles.css?v=10">
   
-  <script defer src="/storefront/app.js?v=9"></script>
+  <script defer src="/storefront/app.js?v=10"></script>
   
 </head>
 <body>
@@ -535,18 +535,25 @@
   }
   document.addEventListener('albariq:lang', (e) => syncCustomLang(e.detail));
 
-  // Load live catalog + store shipping settings
+  // Load live catalog + store shipping settings (supports regular_price & sale_price discounts)
+  function formatCardPrice(p, ar) {
+    if (!p || !p.price || Number(p.price) <= 0) return ar ? 'عند الطلب' : 'On request';
+    if (p.on_sale && p.sale_price && p.regular_price && Number(p.regular_price) > Number(p.sale_price)) {
+      return `<del style="opacity:.55;font-size:11px;margin-inline-end:5px">${Number(p.regular_price).toFixed(0)}</del>${Number(p.sale_price).toFixed(0)} AED`;
+    }
+    return Number(p.price).toFixed(0) + ' AED';
+  }
   function paintCatalogPrices() {
     const ar = getLang() !== 'en';
     document.querySelectorAll('[data-price-sku]').forEach(el => {
       const sku = el.dataset.priceSku || '';
       const card = el.closest('.product-card, .signature-card');
       const title = (card?.querySelector('h3, h2')?.textContent || sku).trim();
-      const p = findProductByTitle(title);
-      el.textContent = p?.price ? (Number(p.price).toFixed(0) + ' AED') : (ar ? 'عند الطلب' : 'On request');
+      const p = findProductByTitle(title, sku);
+      el.innerHTML = formatCardPrice(p, ar);
     });
   }
-  fetch(API + '?action=public_catalog').then(r => r.json()).then(d => { if (d && d.ok) { catalog = d.products || []; paintCatalogPrices(); } }).catch(() => {});
+  fetch(API + '?action=public_catalog&t=' + Date.now()).then(r => r.json()).then(d => { if (d && d.ok) { catalog = d.products || []; paintCatalogPrices(); } }).catch(() => {});
   fetch(API + '?action=store_settings').then(r => r.json()).then(d => { if (d && d.ok) { shipCfg = d; updateCheckoutSummary(); } }).catch(() => {});
 
   function saveCart() {
@@ -575,9 +582,19 @@
   document.getElementById('abqCartClose').onclick = closeCart;
   document.getElementById('abqBackdrop').onclick = closeCart;
 
-  function findProductByTitle(title) {
+  function findProductByTitle(title, sku) {
     const clean = String(title || '').toLowerCase().trim();
-    return catalog.find(p => p.name.toLowerCase().includes(clean) || clean.includes(p.name.toLowerCase().split('(')[0].trim()));
+    const cleanSku = String(sku || '').toLowerCase().trim();
+    return catalog.find(p => {
+      const pn = (p.name || '').toLowerCase();
+      const pa = (p.name_ar || '').toLowerCase();
+      const ps = (p.sku || '').toLowerCase();
+      return (cleanSku && ps === cleanSku) || pn === clean || pa === clean;
+    }) || catalog.find(p => {
+      const pn = (p.name || '').toLowerCase();
+      const pa = (p.name_ar || '').toLowerCase();
+      return (clean && (pn.includes(clean) || pa.includes(clean) || clean.includes(pn.split('(')[0].trim())));
+    });
   }
   function addToCartItem(item) {
     if (!item) { openCart(); return; }
@@ -672,7 +689,7 @@
       document.getElementById('pdImg').src = activePdImg;
       document.getElementById('pdCat').textContent = (p && p.category) || 'AL BARIQ';
       document.getElementById('pdTitle').textContent = activePdTitle;
-      document.getElementById('pdPrice').textContent = p?.price ? (Number(p.price).toFixed(2) + ' AED') : (getLang() === 'ar' ? 'السعر عند الطلب' : 'Price on request');
+      document.getElementById('pdPrice').innerHTML = formatCardPrice(p, getLang() !== 'en');
       document.getElementById('pdNotes').textContent = getLang() === 'ar' ? (p?.notes_ar || notes) : (p?.notes_en || notes);
       document.getElementById('pdAddBtn').textContent = getLang() === 'ar' ? 'أضف إلى السلة' : 'Add to Cart';
       syncWishButtons();
@@ -872,7 +889,7 @@
   ['sigGrid', 'pGrid', 'oGrid'].forEach(gid => {
     const g = document.getElementById(gid);
     if (g && 'MutationObserver' in window) {
-      new MutationObserver(() => initCardScrollMotion()).observe(g, { childList: true });
+      new MutationObserver(() => { paintCatalogPrices(); syncWishButtons(); initCardScrollMotion(); }).observe(g, { childList: true });
     }
   });
   setTimeout(initCardScrollMotion, 120);
