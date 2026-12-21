@@ -16,9 +16,9 @@
   <link rel="preload" as="image" href="https://albariq.ae/images/s_pedestal.webp">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=El+Messiri:wght@500;600;700&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/storefront/styles.css?v=5">
+  <link rel="stylesheet" href="/storefront/styles.css?v=6">
   
-  <script defer src="/storefront/app.js?v=5"></script>
+  <script defer src="/storefront/app.js?v=6"></script>
   
 </head>
 <body>
@@ -842,6 +842,40 @@
   window.addEventListener('unhandledrejection', (ev) => {
     if (ev && ev.reason) reportUxError('ux', 'فشل اتصال أو وعد غير معالج', String(ev.reason));
   });
+
+  // Staggered sequential scroll-reveal motion for product & signature cards
+  function initCardScrollMotion() {
+    const cards = Array.from(document.querySelectorAll('.product-card, .signature-card'));
+    if (!cards.length) return;
+    if (!('IntersectionObserver' in window)) {
+      cards.forEach(c => { c.classList.remove('abq-reveal-wait'); c.classList.add('abq-reveal-in'); });
+      return;
+    }
+    const io = new IntersectionObserver((entries) => {
+      let batchIdx = 0;
+      entries.forEach(en => {
+        if (!en.isIntersecting) return;
+        const el = en.target;
+        el.style.transitionDelay = ((batchIdx % 4) * 75) + 'ms';
+        batchIdx++;
+        el.classList.remove('abq-reveal-wait');
+        el.classList.add('abq-reveal-in');
+        io.unobserve(el);
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -20px 0px' });
+    cards.forEach(c => {
+      if (c.classList.contains('abq-reveal-in')) return;
+      c.classList.add('abq-reveal-wait');
+      io.observe(c);
+    });
+  }
+  ['sigGrid', 'pGrid', 'oGrid'].forEach(gid => {
+    const g = document.getElementById(gid);
+    if (g && 'MutationObserver' in window) {
+      new MutationObserver(() => initCardScrollMotion()).observe(g, { childList: true });
+    }
+  });
+  setTimeout(initCardScrollMotion, 120);
 
   saveCart();
   syncCustomLang(getLang());
