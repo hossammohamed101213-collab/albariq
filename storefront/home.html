@@ -16,38 +16,62 @@
   <link rel="preload" as="image" href="https://albariq.ae/images/s_pedestal.webp">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=El+Messiri:wght@500;600;700&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/storefront/styles.css?v=4">
+  <link rel="stylesheet" href="/storefront/styles.css?v=5">
   
-  <script defer src="/storefront/app.js?v=4"></script>
+  <script defer src="/storefront/app.js?v=5"></script>
   
 </head>
 <body>
-  <div class="abq-smart-header" id="smartHeader"><div class="utility-bar" id="top">
-    <button class="abq-bag-btn" id="cartOpen" type="button"><svg viewBox="0 0 24 24"><path d="M6 7h12l1.5 13h-15L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span id="lblBag">السلة</span><span class="abq-bag-count" id="cartCount">0</span></button><button class="text-control" id="acctOpen" type="button"><span id="lblAcct">حسابي</span></button>
-    <button class="text-control" id="lang" type="button" aria-label="Switch language">العربية</button>
-    <a class="utility-link location-link" href="https://google.com/maps/search/?api=1&query=Al+Yousifi+Twin+Towers+Al+Majaz+2+Sharjah" target="_blank" rel="noreferrer" aria-label="Location">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span data-i18n="location">Location</span>
-    </a>
-    <a class="utility-link" href="https://wa.me/971552176976" target="_blank" rel="noreferrer" aria-label="WhatsApp">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.7a8.5 8.5 0 0 1-12.6 7.4L3 20l1-4.7a8.5 8.5 0 1 1 16.5-3.6Z"/><path d="M8 8.2c.5 2.7 2.5 4.7 5.3 5.5l1.4-1.3 2.1 1c-.2 1.2-1.2 2-2.5 2-3.9 0-7.6-3.6-7.6-7.4 0-1.3.8-2.2 2-2.5l1 2.1L8 8.2Z"/></svg><span>WhatsApp</span>
-    </a>
-    <button class="icon-control" id="theme" type="button" aria-label="Switch to light mode" title="Switch theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="sr-only" data-i18n="lightMode">Light mode</span></button>
+  <div class="abq-smart-header" id="smartHeader">
+    <header class="abq-app-hdr" id="siteHeader">
+      <div class="abq-hdr-start">
+        <button class="abq-hdr-icon abq-burger-btn" id="menuToggleDrawer" type="button" aria-label="Menu" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <nav class="abq-desktop-nav" aria-label="Main">
+          <a href="#perfumes" data-i18n="navPerfumes">العطور</a>
+          <a href="#signature" data-i18n="navOud">العود والبخور</a>
+          <a href="#home-body" data-i18n="navHome">للبيت والجسم</a>
+          <a href="#gifts" data-i18n="navGifts">الهدايا</a>
+        </nav>
+      </div>
+      <a class="brand" href="#top" aria-label="Al Bariq home"><img src="https://albariq.ae/images/markGold.webp" alt="Al Bariq"></a>
+      <div class="abq-hdr-actions">
+        <button class="abq-hdr-pill" id="lang" type="button" aria-label="Switch language">EN</button>
+        <button class="abq-hdr-icon" id="acctOpen" type="button" aria-label="Account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg></button>
+        <button class="abq-hdr-icon" id="wishOpen" type="button" aria-label="Wishlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.35-9.5-8.4C.6 9.5 2.2 5.5 6 5.1c2.1-.2 4 .9 5 2.4 1-1.5 2.9-2.6 5-2.4 3.8.4 5.4 4.4 3.5 7.5C19 16.65 12 21 12 21z"/></svg><span class="abq-hdr-badge" id="wishCount">0</span></button>
+        <button class="abq-hdr-icon" id="cartOpen" type="button" aria-label="Cart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l1.5 13h-15L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span class="abq-hdr-badge" id="cartCount">0</span></button>
+      </div>
+    </header>
   </div>
 
-  <header class="site-header" id="siteHeader">
-    <nav class="abq-nav-side start" aria-label="Main Start">
-      <a href="#perfumes" data-i18n="navPerfumes">العطور</a>
-      <a href="#signature" data-i18n="navOud">العود والبخور</a>
+  <!-- Slide-Over Categories Drawer -->
+  <div id="abqCatBackdrop" class="abq-backdrop abq-hidden"></div>
+  <aside id="abqCatDrawer" class="abq-cat-drawer" aria-hidden="true">
+    <div class="abq-cat-head">
+      <span id="catDrawerTitle">أقسام المتجر</span>
+      <button type="button" class="abq-cat-close" id="abqCatClose" aria-label="Close">×</button>
+    </div>
+    <nav class="abq-cat-list" id="abqCatList">
+      <button type="button" data-cat-jump="section:#signature" id="catSig">المجموعة المختارة</button>
+      <button type="button" data-cat-jump="perfume:women" id="catWomen">عطور نسائية (13)</button>
+      <button type="button" data-cat-jump="perfume:men" id="catMen">عطور رجالية (12)</button>
+      <button type="button" data-cat-jump="perfume:unisex" id="catUnisex">عطور للجنسين (14)</button>
+      <button type="button" data-cat-jump="home:air" id="catAir">معطرات الجو (4)</button>
+      <button type="button" data-cat-jump="home:spray" id="catSpray">معطرات الجسم والشعر (5)</button>
+      <button type="button" data-cat-jump="home:mokh" id="catMokh">المخمرية (3)</button>
+      <button type="button" data-cat-jump="home:oud" id="catOud">العود والبخور (4)</button>
+      <button type="button" data-cat-jump="home:lotion" id="catLotion">لوشن الجسم (2)</button>
+      <button type="button" data-cat-jump="section:#gifts" id="catGifts">العروض والهدايا</button>
+      <button type="button" data-cat-jump="section:#reviews" id="catRev">آراء العملاء</button>
     </nav>
-    <a class="brand" href="#top" aria-label="Al Bariq home"><img src="https://albariq.ae/images/markGold.webp" alt="Al Bariq"></a>
-    <nav class="abq-nav-side end" aria-label="Main End">
-      <a href="#home-body" data-i18n="navHome">للبيت والجسم</a>
-      <a href="#gifts" data-i18n="navGifts">الهدايا</a>
-    </nav>
-  </header></div>
-  
-  
-  
+  </aside>
+
+  <!-- Universal Floating Back Button -->
+  <button type="button" id="abqBackPill" class="abq-back-pill abq-hidden" aria-label="Back to top">
+    <span class="abq-back-arrow">↑</span>
+    <span id="backPillTxt">رجوع</span>
+  </button>
 
   <main>
     <section class="hero" aria-label="Featured">
@@ -235,7 +259,7 @@
 </footer>
 
 <!-- Exact Litore-Style Mobile Bottom Navigation Bar (RTL: الرئيسية • العروض • حسابي (center gold orb!) • المنتجات • طلباتي) -->
-<nav class="abq-mob-bar" aria-label="Mobile Navigation">
+<nav id="abqMobBar" class="abq-mob-bar mob-hidden" aria-label="Mobile Navigation">
   <a class="abq-mob-item" href="#top"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span id="mbHome">الرئيسية</span></a>
   <a class="abq-mob-item" href="#gifts"><svg viewBox="0 0 24 24"><path d="M20 12v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8"/><rect x="2" y="7" width="20" height="5" rx="1"/><path d="M12 22V7"/></svg><span id="mbOff">العروض</span></a>
   <button class="abq-mob-center" type="button" id="mobAcctBtn"><span class="abq-mob-orb"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></span><span id="mbAcct">حسابي</span></button>
@@ -243,18 +267,39 @@
   <button class="abq-mob-item" type="button" id="mobOrdBtn"><svg viewBox="0 0 24 24"><path d="M12 2l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg><span id="mbOrd">طلباتي</span></button>
 </nav>
 
-<!-- 3D White Product Detail Modal -->
-<div id="abqPdModal" class="abq-pd-modal abq-hidden">
+<!-- Clean Isolated Bottle Product Detail Page -->
+<div id="abqPdModal" class="abq-pd-modal abq-hidden" role="dialog" aria-modal="true">
   <div class="abq-pd-card">
-    <button type="button" class="abq-pd-close" id="abqPdClose">×</button>
-    <div class="abq-pd-stage"><img id="pdImg" src="https://albariq.ae/images/s_pedestal.webp" alt=""></div>
-    <div>
-      <div id="pdCat" style="font-size:12px;color:#8f6c2e;font-weight:700;text-transform:uppercase;margin-bottom:4px"></div>
-      <h2 id="pdTitle" style="margin:0 0 6px;font-size:24px;color:#1b140f"></h2>
-      <div id="pdPrice" style="font-size:20px;font-weight:800;color:#8f6c2e;margin-bottom:10px"></div>
-      <p id="pdNotes" style="font-size:14px;color:#4e4338;line-height:1.7;margin:0 0 16px"></p>
-      <button type="button" class="abq-btn" id="pdAddBtn" style="width:100%">أضف إلى السلة</button>
+    <div class="abq-pd-topbar">
+      <button type="button" class="abq-pd-back" id="abqPdClose" aria-label="Back">→</button>
+      <div id="pdCat" class="abq-pd-cat"></div>
+      <button type="button" class="abq-pd-wish" id="pdWishBtn" aria-label="Wishlist"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.35-9.5-8.4C.6 9.5 2.2 5.5 6 5.1c2.1-.2 4 .9 5 2.4 1-1.5 2.9-2.6 5-2.4 3.8.4 5.4 4.4 3.5 7.5C19 16.65 12 21 12 21z"/></svg></button>
     </div>
+    <div class="abq-pd-stage"><img id="pdImg" src="https://albariq.ae/images/s_pedestal.webp" alt=""></div>
+    <div class="abq-pd-body">
+      <h2 id="pdTitle"></h2>
+      <div id="pdPrice" class="abq-pd-price"></div>
+      <p id="pdNotes" class="abq-pd-notes"></p>
+    </div>
+    <div class="abq-pd-footer">
+      <div class="abq-pd-qty">
+        <button type="button" id="pdQtyMinus" aria-label="Decrease">−</button>
+        <span id="pdQtyVal">1</span>
+        <button type="button" id="pdQtyPlus" aria-label="Increase">+</button>
+      </div>
+      <button type="button" class="abq-btn abq-pd-add" id="pdAddBtn">أضف إلى السلة</button>
+    </div>
+  </div>
+</div>
+
+<!-- Wishlist Modal -->
+<div id="abqWishModal" class="abq-pd-modal abq-hidden" role="dialog" aria-modal="true">
+  <div class="abq-acct-card" style="max-height:85vh;overflow-y:auto">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <strong id="wishTitle" style="font-size:18px;color:#e7cfa0">المفضلة</strong>
+      <button type="button" class="abq-close-x" id="abqWishClose" style="background:none;border:0;color:#e7cfa0;font-size:24px;cursor:pointer">×</button>
+    </div>
+    <div id="abqWishList"></div>
   </div>
 </div>
 
@@ -328,8 +373,9 @@
       <button type="button" id="abqAcctClose" class="abq-btn abq-btn-ghost" style="padding:4px 10px">×</button>
     </div>
     <p style="font-size:13.5px;color:#d6c6ae;margin:0 0 12px" id="acctDesc">أدخل رقم جوالك الإماراتي لعرض جميع طلباتك مباشرة أو تابع الشراء بدون إنشاء حساب.</p>
-    <form id="abqTrackForm" style="display:flex;gap:8px;margin-bottom:12px">
-      <input class="abq-inp" id="trkPhoneInp" dir="ltr" placeholder="+971 5X XXX XXXX" style="margin:0;flex:1" required>
+    <form id="abqTrackForm" style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+      <input class="abq-inp" id="trkOrderInp" dir="ltr" placeholder="Order #" style="margin:0;width:115px" required>
+      <input class="abq-inp" id="trkPhoneInp" dir="ltr" placeholder="+971 5X XXX XXXX" style="margin:0;flex:1;min-width:150px" required>
       <button type="submit" class="abq-btn" id="trkBtn">عرض</button>
     </form>
     <div id="abqMyOrders" style="font-size:13px"></div>
@@ -352,15 +398,50 @@
     el.addEventListener('click', (e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
   });
 
-  // Smart hide/show header on scroll
+  // Smart hide/show header + frosted glass bottom bar + universal back pill on scroll
   let lastY = window.scrollY;
   const hdr = document.getElementById('smartHeader');
-  window.addEventListener('scroll', () => {
+  const mobBar = document.getElementById('abqMobBar');
+  const backPill = document.getElementById('abqBackPill');
+  function syncScrollChrome() {
     const y = window.scrollY;
-    if (y > 140 && y > lastY) hdr.classList.add('hdr-hidden');
-    else hdr.classList.remove('hdr-hidden');
+    if (hdr) {
+      if (y > 140 && y > lastY) hdr.classList.add('hdr-hidden');
+      else hdr.classList.remove('hdr-hidden');
+    }
+    if (mobBar) {
+      if (y > 80) mobBar.classList.remove('mob-hidden');
+      else mobBar.classList.add('mob-hidden');
+    }
+    if (backPill) {
+      if (y > 420) backPill.classList.remove('abq-hidden');
+      else backPill.classList.add('abq-hidden');
+    }
     lastY = y;
-  }, { passive: true });
+  }
+  if (mobBar && window.scrollY <= 80) mobBar.classList.add('mob-hidden');
+  window.addEventListener('scroll', syncScrollChrome, { passive: true });
+  if (backPill) backPill.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // Slide-over Categories Drawer
+  const catDrawer = document.getElementById('abqCatDrawer');
+  const catBackdrop = document.getElementById('abqCatBackdrop');
+  const openCatDrawer = () => {
+    catDrawer?.classList.add('open');
+    catDrawer?.setAttribute('aria-hidden', 'false');
+    catBackdrop?.classList.remove('abq-hidden');
+    document.getElementById('menuToggleDrawer')?.setAttribute('aria-expanded', 'true');
+  };
+  const closeCatDrawer = () => {
+    catDrawer?.classList.remove('open');
+    catDrawer?.setAttribute('aria-hidden', 'true');
+    catBackdrop?.classList.add('abq-hidden');
+    document.getElementById('menuToggleDrawer')?.setAttribute('aria-expanded', 'false');
+  };
+  document.getElementById('menuToggleDrawer')?.addEventListener('click', openCatDrawer);
+  document.getElementById('abqCatClose')?.addEventListener('click', closeCatDrawer);
+  catBackdrop?.addEventListener('click', closeCatDrawer);
+  document.addEventListener('albariq:drawer-close', closeCatDrawer);
 
   // Interactive 3D Star Rating Picker
   document.querySelectorAll('#starPicker .abq-star-btn').forEach(btn => {
@@ -375,8 +456,23 @@
     const ar = lang !== 'en';
     const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
     const ph = (id, v) => { const el = document.getElementById(id); if (el) el.placeholder = v; };
-    set('lblBag', ar ? 'السلة' : 'Cart');
-    set('lblAcct', ar ? 'حسابي' : 'Account');
+    set('catDrawerTitle', ar ? 'أقسام المتجر' : 'Collections');
+    set('catSig', ar ? 'المجموعة المختارة' : 'Signature Collection');
+    set('catWomen', ar ? 'عطور نسائية (13)' : 'Women Perfumes (13)');
+    set('catMen', ar ? 'عطور رجالية (12)' : 'Men Perfumes (12)');
+    set('catUnisex', ar ? 'عطور للجنسين (14)' : 'Unisex Perfumes (14)');
+    set('catAir', ar ? 'معطرات الجو (4)' : 'Air Fresheners (4)');
+    set('catSpray', ar ? 'معطرات الجسم والشعر (5)' : 'All-Over Sprays (5)');
+    set('catMokh', ar ? 'المخمرية (3)' : 'Mokhamrya (3)');
+    set('catOud', ar ? 'العود والبخور (4)' : 'Oud & Incense (4)');
+    set('catLotion', ar ? 'لوشن الجسم (2)' : 'Body Lotion (2)');
+    set('catGifts', ar ? 'العروض والهدايا' : 'Offers & Gifts');
+    set('catRev', ar ? 'آراء العملاء' : 'Customer Reviews');
+    set('backPillTxt', ar ? 'رجوع' : 'Back');
+    set('wishTitle', ar ? 'المفضلة' : 'Wishlist');
+    const pdCloseBtn = document.getElementById('abqPdClose');
+    if (pdCloseBtn) pdCloseBtn.textContent = ar ? '→' : '←';
+    ph('trkOrderInp', ar ? 'رقم الطلب #' : 'Order #');
     set('mbHome', ar ? 'الرئيسية' : 'Home');
     set('mbOff', ar ? 'العروض' : 'Offers');
     set('mbAcct', ar ? 'حسابي' : 'Account');
@@ -429,15 +525,27 @@
     set('acctDesc', ar ? 'أدخل رقم جوالك الإماراتي لعرض جميع طلباتك مباشرة أو تابع الشراء بدون إنشاء حساب.' : 'Enter your UAE mobile number to view your orders or continue as a guest.');
     set('trkBtn', ar ? 'عرض' : 'Find');
     set('acctGuestBtn', ar ? 'متابعة الشراء بدون حساب' : 'Continue as Guest');
-    document.querySelectorAll('.product-card button, .add-cart').forEach(b => {
+    document.querySelectorAll('.add-cart:not(.abq-plus-btn)').forEach(b => {
       if (b.tagName === 'BUTTON' || b.tagName === 'A') b.textContent = ar ? 'أضف إلى السلة' : 'Add to Cart';
     });
+    paintCatalogPrices();
+    syncWishButtons();
     renderReviews(); updateCheckoutSummary();
   }
   document.addEventListener('albariq:lang', (e) => syncCustomLang(e.detail));
 
   // Load live catalog + store shipping settings
-  fetch(API + '?action=public_catalog').then(r => r.json()).then(d => { if (d && d.ok) catalog = d.products || []; }).catch(() => {});
+  function paintCatalogPrices() {
+    const ar = getLang() !== 'en';
+    document.querySelectorAll('[data-price-sku]').forEach(el => {
+      const sku = el.dataset.priceSku || '';
+      const card = el.closest('.product-card, .signature-card');
+      const title = (card?.querySelector('h3, h2')?.textContent || sku).trim();
+      const p = findProductByTitle(title);
+      el.textContent = p?.price ? (Number(p.price).toFixed(0) + ' AED') : (ar ? 'عند الطلب' : 'On request');
+    });
+  }
+  fetch(API + '?action=public_catalog').then(r => r.json()).then(d => { if (d && d.ok) { catalog = d.products || []; paintCatalogPrices(); } }).catch(() => {});
   fetch(API + '?action=store_settings').then(r => r.json()).then(d => { if (d && d.ok) { shipCfg = d; updateCheckoutSummary(); } }).catch(() => {});
 
   function saveCart() {
@@ -478,9 +586,69 @@
     saveCart(); openCart();
   }
 
-  // Click card -> open 3D White Product Detail Modal; click Add to Cart -> add directly!
+  let wishlist = [];
+  try { wishlist = JSON.parse(localStorage.getItem('abq_wish') || '[]'); } catch (_) {}
+  let pdQty = 1;
+  let activePdSku = '';
+  let activePdTitle = '';
+  let activePdImg = '';
+
+  function saveWish() {
+    try { localStorage.setItem('abq_wish', JSON.stringify(wishlist)); } catch (_) {}
+    const wc = document.getElementById('wishCount');
+    if (wc) wc.textContent = wishlist.length;
+    syncWishButtons();
+  }
+  function syncWishButtons() {
+    const skus = new Set(wishlist.map(w => w.sku));
+    document.querySelectorAll('[data-wish]').forEach(b => b.classList.toggle('wished', skus.has(b.dataset.wish)));
+    const pdW = document.getElementById('pdWishBtn');
+    if (pdW && activePdSku) pdW.classList.toggle('wished', skus.has(activePdSku));
+  }
+  function toggleWish(sku, title, img, price) {
+    const idx = wishlist.findIndex(w => w.sku === sku);
+    if (idx >= 0) wishlist.splice(idx, 1);
+    else wishlist.push({ sku, title, img, price: Number(price || 0) });
+    saveWish();
+  }
+  function renderWishModal() {
+    const host = document.getElementById('abqWishList');
+    const ar = getLang() !== 'en';
+    if (!host) return;
+    if (!wishlist.length) {
+      host.innerHTML = '<div style="color:#bfae97;text-align:center;padding:24px">' + (ar ? 'قائمة المفضلة فارغة حالياً.' : 'Your wishlist is empty.') + '</div>';
+      return;
+    }
+    host.innerHTML = wishlist.map((w, i) => `
+      <div class="abq-cart-item">
+        <div style="display:flex;align-items:center;gap:10px">
+          <img src="${w.img}" alt="" style="width:44px;height:44px;object-fit:contain;background:#fff;border-radius:8px;padding:3px">
+          <div><strong>${w.title}</strong><div style="color:#d7b26d;font-size:12px">${w.price ? w.price.toFixed(2) + ' AED' : (ar ? 'عند الطلب' : 'On request')}</div></div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="abq-qty-btn" type="button" onclick="window.__abqWishAdd(${i})" style="width:auto;padding:0 10px;font-size:12px">+</button>
+          <button class="abq-qty-btn" type="button" onclick="window.__abqWishDel(${i})">×</button>
+        </div>
+      </div>`).join('');
+  }
+  window.__abqWishDel = (i) => { wishlist.splice(i, 1); saveWish(); renderWishModal(); };
+  window.__abqWishAdd = (i) => { const w = wishlist[i]; if (!w) return; document.getElementById('abqWishModal')?.classList.add('abq-hidden'); addToCartItem(findProductByTitle(w.title)); };
+  document.getElementById('wishOpen')?.addEventListener('click', () => { renderWishModal(); document.getElementById('abqWishModal')?.classList.remove('abq-hidden'); });
+  document.getElementById('abqWishClose')?.addEventListener('click', () => document.getElementById('abqWishModal')?.classList.add('abq-hidden'));
+
+  // Click card -> open Dedicated Clean Product Page; click + -> add directly; click heart -> toggle wishlist
   document.addEventListener('click', (e) => {
-    const addBtn = e.target.closest('.add-cart, [data-add], .product-card button');
+    const wishBtn = e.target.closest('[data-wish]');
+    if (wishBtn) {
+      e.preventDefault(); e.stopPropagation();
+      const card = wishBtn.closest('.product-card, .signature-card');
+      const title = (card?.querySelector('h2, h3, strong')?.textContent || wishBtn.dataset.wish || '').trim();
+      const img = card?.querySelector('img')?.src || 'https://albariq.ae/images/s_pedestal.webp';
+      const p = findProductByTitle(title);
+      toggleWish(wishBtn.dataset.wish, title, img, p?.price);
+      return;
+    }
+    const addBtn = e.target.closest('.add-cart, [data-add], .abq-plus-btn');
     if (addBtn) {
       e.preventDefault(); e.stopPropagation();
       const card = addBtn.closest('.product-card, .signature-card, .spotlight-copy, article');
@@ -495,17 +663,35 @@
       const notes = card.querySelector('p')?.textContent || '';
       const p = findProductByTitle(title);
       activePd = p || null;
-      document.getElementById('pdImg').src = (p && p.image) || img;
+      activePdSku = card.dataset.sku || title.toLowerCase();
+      activePdTitle = getLang() === 'ar' && p?.name_ar ? p.name_ar : (p?.name || title);
+      activePdImg = (p && p.image) || img;
+      pdQty = 1;
+      document.getElementById('pdQtyVal').textContent = '1';
+      document.getElementById('pdImg').src = activePdImg;
       document.getElementById('pdCat').textContent = (p && p.category) || 'AL BARIQ';
-      document.getElementById('pdTitle').textContent = getLang() === 'ar' && p?.name_ar ? p.name_ar : (p?.name || title);
+      document.getElementById('pdTitle').textContent = activePdTitle;
       document.getElementById('pdPrice').textContent = p?.price ? (Number(p.price).toFixed(2) + ' AED') : (getLang() === 'ar' ? 'السعر عند الطلب' : 'Price on request');
       document.getElementById('pdNotes').textContent = getLang() === 'ar' ? (p?.notes_ar || notes) : (p?.notes_en || notes);
       document.getElementById('pdAddBtn').textContent = getLang() === 'ar' ? 'أضف إلى السلة' : 'Add to Cart';
+      syncWishButtons();
       document.getElementById('abqPdModal').classList.remove('abq-hidden');
     }
   });
+  document.getElementById('pdQtyMinus').onclick = () => { if (pdQty > 1) { pdQty--; document.getElementById('pdQtyVal').textContent = String(pdQty); } };
+  document.getElementById('pdQtyPlus').onclick = () => { pdQty++; document.getElementById('pdQtyVal').textContent = String(pdQty); };
+  document.getElementById('pdWishBtn').onclick = () => { if (activePdSku) toggleWish(activePdSku, activePdTitle, activePdImg, activePd?.price); };
   document.getElementById('abqPdClose').onclick = () => document.getElementById('abqPdModal').classList.add('abq-hidden');
-  document.getElementById('pdAddBtn').onclick = () => { document.getElementById('abqPdModal').classList.add('abq-hidden'); addToCartItem(activePd); };
+  document.getElementById('pdAddBtn').onclick = () => {
+    document.getElementById('abqPdModal').classList.add('abq-hidden');
+    if (activePd) {
+      const ex = cart.find(c => c.id === activePd.id);
+      if (ex) ex.qty += pdQty;
+      else cart.push({ id: activePd.id, name: activePd.name, price: Number(activePd.price || 0), qty: pdQty });
+      saveCart(); openCart();
+    } else openCart();
+  };
+  saveWish();
 
   // Sample #2 Ivory Checkout dynamic free shipping calculation
   function updateCheckoutSummary() {
@@ -541,8 +727,8 @@
     e.preventDefault();
     const out = document.getElementById('chkResult');
     const phone = document.getElementById('chkPhone').value.trim();
-    const digits = phone.replace(/D+/g, '');
-    if (!/^(?:9715d{8}|05d{8}|5d{8})$/.test(digits)) {
+    const digits = phone.replace(/\D+/g, '');
+    if (!/^(?:9715\d{8}|05\d{8}|5\d{8})$/.test(digits)) {
       out.style.color = '#b91c1c';
       out.textContent = getLang() === 'en' ? 'Please enter a valid UAE mobile number (+971 5X XXX XXXX).' : 'يرجى إدخال رقم هاتف إماراتي صحيح (+971 5X XXX XXXX).';
       return;
@@ -584,7 +770,10 @@
     box.textContent = '...';
     const r = await fetch(API + '?action=customer_orders', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone: document.getElementById('trkPhoneInp').value.trim() })
+      body: JSON.stringify({
+        order_number: document.getElementById('trkOrderInp').value.trim(),
+        phone: document.getElementById('trkPhoneInp').value.trim()
+      })
     }).then(x => x.json()).catch(() => ({ ok: false }));
     if (!r.ok || !r.orders?.length) {
       box.innerHTML = '<div style="color:#bfae97">' + (getLang() === 'en' ? 'No orders found for this number.' : 'لا توجد طلبات مسجّلة بهذا الرقم حالياً.') + '</div>';

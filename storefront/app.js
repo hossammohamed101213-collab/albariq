@@ -105,7 +105,7 @@ function applyLanguage(){
   document.querySelectorAll('input[name="name"]').forEach(el=>el.placeholder=t('namePlaceholder'));
   document.querySelectorAll('input[name="phone"]').forEach(el=>el.placeholder=t('phonePlaceholder'));
   document.querySelectorAll('textarea[name="message"]').forEach(el=>el.placeholder=t('messagePlaceholder'));
-  document.querySelector('#lang').textContent=language==='en'?'العربية':'English';
+  document.querySelector('#lang').textContent=language==='en'?'AR':'EN';
   document.querySelector('#lang').setAttribute('aria-label',language==='en'?'Switch to Arabic':'Switch to English');
   renderHero();renderWorlds();renderSignature();renderPerfumeTabs();renderHomeTabs();document.dispatchEvent(new CustomEvent('albariq:lang',{detail:language}));
 }
@@ -121,7 +121,7 @@ function renderHero(){
 function moveSlide(step){activeSlide=(activeSlide+step+t('heroSlides').length)%t('heroSlides').length;renderHero();restartSlides()}
 function restartSlides(){clearInterval(slideTimer);if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;slideTimer=setInterval(()=>{activeSlide=(activeSlide+1)%t('heroSlides').length;renderHero()},7200)}
 function renderWorlds(){document.querySelector('#worlds').innerHTML=t('worlds').map(w=>`<article class="world-card"><img src="${ASSET+w.image}" alt="" loading="lazy"><div class="world-copy"><h2>${w.title}</h2><p>${w.text}</p><a href="${w.href}">${t('explore')} ↗</a></div></article>`).join('')}
-function renderSignature(){const skus=['women-rosa','oud-dehn-al-oud','bokhour-royal-bokhour','oud-cambodian-oud'];return document.querySelector('#sigGrid').innerHTML=signature.map((p,i)=>{const size=t(['sizeRosa','sizeOud','sizeBokhour','sizeCambodian'][i]);return `<article class="signature-card"><img src="${ASSET+p.image}" alt="${p.name}" loading="lazy"><div class="card-copy"><small>${t(p.type==='PERFUME'?'rosaType':p.type==='OUD OIL'?'oudBokhour':'oudBokhour')}</small><h3>${p.name}</h3><p>${size}</p><button class="add-cart" type="button" data-add="${skus[i]}">${language==='ar'?'أضف إلى السلة':'Add to Cart'}</button></div></article>`}).join('')}
+function renderSignature(){const skus=['women-rosa','oud-dehn-al-oud','bokhour-royal-bokhour','oud-cambodian-oud'];return document.querySelector('#sigGrid').innerHTML=signature.map((p,i)=>{const size=t(['sizeRosa','sizeOud','sizeBokhour','sizeCambodian'][i]);const sku=skus[i];return `<article class="signature-card" data-sku="${sku}"><button class="abq-wish-btn" type="button" data-wish="${sku}" aria-label="Wishlist"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.35-9.5-8.4C.6 9.5 2.2 5.5 6 5.1c2.1-.2 4 .9 5 2.4 1-1.5 2.9-2.6 5-2.4 3.8.4 5.4 4.4 3.5 7.5C19 16.65 12 21 12 21z"/></svg></button><div class="product-photo"><img src="${ASSET+p.image}" alt="${p.name}" loading="lazy"></div><div class="card-copy"><small>${t(p.type==='PERFUME'?'rosaType':p.type==='OUD OIL'?'oudBokhour':'oudBokhour')}</small><h3>${p.name}</h3><p>${size}</p><div class="abq-card-foot"><span class="abq-card-price" data-price-sku="${sku}"></span><button class="add-cart abq-plus-btn" type="button" data-add="${sku}" aria-label="${language==='ar'?'أضف إلى السلة':'Add to Cart'}">+</button></div></div></article>`}).join('')}
 function renderPerfumeTabs(){
   const tabs=[['women',t('women'),13],['men',t('men'),12],['unisex',t('unisex'),14]];
   document.querySelector('#pTabs').innerHTML=tabs.map(([id,label,n])=>`<button class="tab-button ${activePerfume===id?'active':''}" role="tab" aria-selected="${activePerfume===id}" type="button" data-perfume-tab="${id}">${label}<span class="tab-count">${n}</span></button>`).join('');
@@ -129,20 +129,28 @@ function renderPerfumeTabs(){
     const group=t(activePerfume==='women'?'women':activePerfume==='men'?'men':'unisex');
     const image=activePerfume==='women'?'s_pedestal.webp':activePerfume==='men'?'hero_vano.webp':'c_cambodian.webp';
     const sku=(activePerfume+'-'+name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-    return `<article class="product-card"><div class="product-photo"><img src="${ASSET+image}" alt="${name}" loading="lazy"></div><div class="product-info"><span class="product-category">${group}</span><h3>${name}</h3><p>${translateNotes(notes)}</p><button class="add-cart" type="button" data-add="${sku}">${language==='ar'?'أضف إلى السلة':'Add to Cart'}</button></div></article>`
+    return `<article class="product-card" data-sku="${sku}"><button class="abq-wish-btn" type="button" data-wish="${sku}" aria-label="Wishlist"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.35-9.5-8.4C.6 9.5 2.2 5.5 6 5.1c2.1-.2 4 .9 5 2.4 1-1.5 2.9-2.6 5-2.4 3.8.4 5.4 4.4 3.5 7.5C19 16.65 12 21 12 21z"/></svg></button><div class="product-photo"><img src="${ASSET+image}" alt="${name}" loading="lazy"></div><div class="product-info"><span class="product-category">${group}</span><h3>${name}</h3><p>${translateNotes(notes)}</p><div class="abq-card-foot"><span class="abq-card-price" data-price-sku="${sku}"></span><button class="add-cart abq-plus-btn" type="button" data-add="${sku}" aria-label="${language==='ar'?'أضف إلى السلة':'Add to Cart'}">+</button></div></div></article>`
   }).join('');
 }
 function renderHomeTabs(){
   const categories=[['air','airFresheners',4],['spray','allOverSprays',5],['mokh','mokhamrya',3],['oud','oudIncense',4],['lotion','bodyLotion',2]];
   document.querySelector('#oTabs').innerHTML=categories.map(([id,key,count])=>`<button class="tab-button ${activeHome===id?'active':''}" role="tab" aria-selected="${activeHome===id}" type="button" data-home-tab="${id}">${t(key)}<span class="tab-count">${count}</span></button>`).join('');
   const category=t(categories.find(([id])=>id===activeHome)[1]);
-  document.querySelector('#oGrid').innerHTML=homeProducts[activeHome].map(([name,image])=>{const sku=(activeHome+'-'+name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');return `<article class="product-card"><div class="product-photo"><img src="${ASSET+image}" alt="${name}" loading="lazy"></div><div class="product-info"><span class="product-category">${category}</span><h3>${name}</h3><button class="add-cart" type="button" data-add="${sku}">${language==='ar'?'أضف إلى السلة':'Add to Cart'}</button></div></article>`}).join('');
+  document.querySelector('#oGrid').innerHTML=homeProducts[activeHome].map(([name,image])=>{const sku=(activeHome+'-'+name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');return `<article class="product-card" data-sku="${sku}"><button class="abq-wish-btn" type="button" data-wish="${sku}" aria-label="Wishlist"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.35-9.5-8.4C.6 9.5 2.2 5.5 6 5.1c2.1-.2 4 .9 5 2.4 1-1.5 2.9-2.6 5-2.4 3.8.4 5.4 4.4 3.5 7.5C19 16.65 12 21 12 21z"/></svg></button><div class="product-photo"><img src="${ASSET+image}" alt="${name}" loading="lazy"></div><div class="product-info"><span class="product-category">${category}</span><h3>${name}</h3><div class="abq-card-foot"><span class="abq-card-price" data-price-sku="${sku}"></span><button class="add-cart abq-plus-btn" type="button" data-add="${sku}" aria-label="${language==='ar'?'أضف إلى السلة':'Add to Cart'}">+</button></div></div></article>`}).join('');
 }
 
 document?.addEventListener('click',e=>{
   const slide=e.target.closest('[data-slide-to]'); if(slide){activeSlide=Number(slide.dataset.slideTo);renderHero();restartSlides();return}
   const perfume=e.target.closest('[data-perfume-tab]');if(perfume){activePerfume=perfume.dataset.perfumeTab;renderPerfumeTabs();return}
   const home=e.target.closest('[data-home-tab]');if(home){activeHome=home.dataset.homeTab;renderHomeTabs();return}
+  const jump=e.target.closest('[data-cat-jump]');if(jump){
+    const spec=jump.dataset.catJump||'';
+    const [kind,val]=spec.split(':');
+    if(kind==='perfume'&&val){activePerfume=val;renderPerfumeTabs();document.querySelector('#perfumes')?.scrollIntoView({behavior:'smooth'});}
+    else if(kind==='home'&&val){activeHome=val;renderHomeTabs();document.querySelector('#home-body')?.scrollIntoView({behavior:'smooth'});}
+    else if(kind==='section'&&val){document.querySelector(val)?.scrollIntoView({behavior:'smooth'});}
+    document.dispatchEvent(new CustomEvent('albariq:drawer-close'));
+  }
 });
 document.querySelector('#prev')?.addEventListener('click',()=>moveSlide(-1));
 document.querySelector('#next')?.addEventListener('click',()=>moveSlide(1));
