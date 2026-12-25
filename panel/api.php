@@ -1289,8 +1289,8 @@ switch ($action) {
             'ABQ-0057' => [$asset . 'm_oud.webp', 'Ember Oud incense blend', 'عود إمبر الدافئ للبخور', 'عود إمبر'],
             'ABQ-0058' => [$asset . 'm_oud.webp', 'Amber Oud incense blend', 'عود العنبر الفاخر للبخور', 'عود العنبر'],
             // Body Lotion (0059-0060)
-            'ABQ-0059' => [$asset . 's_pedestal.webp', 'Vanilla perfumed body lotion', 'لوشن معطر للجسم — فانيلا', 'لوشن فانيلا'],
-            'ABQ-0060' => [$asset . 's_pedestal.webp', 'Coconut perfumed body lotion', 'لوشن معطر للجسم — جوز الهند', 'لوشن جوز الهند'],
+            'ABQ-0059' => [$asset . 'm_spray.webp', 'Vanilla perfumed body lotion', 'لوشن معطر للجسم — فانيلا', 'لوشن فانيلا'],
+            'ABQ-0060' => [$asset . 'm_spray.webp', 'Coconut perfumed body lotion', 'لوشن معطر للجسم — جوز الهند', 'لوشن جوز الهند'],
         ];
 
         $prodRes = wc_request($data, 'GET', 'products', null, ['per_page' => 100, 'status' => 'any']);
