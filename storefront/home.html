@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="https://albariq.ae/favicon.png">
   <link rel="preload" as="image" href="https://albariq.ae/images/hero_vano.webp">
   <link rel="preload" as="image" href="https://albariq.ae/images/s_pedestal.webp">
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=El+Messiri:wght@500;600;700&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=El+Messiri:wght@500;600;700&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 
   <link rel="stylesheet" href="/storefront/styles.css?v=12">
   
@@ -553,6 +553,14 @@
       el.innerHTML = formatCardPrice(p, ar);
     });
   }
+  try {
+    const cachedCat = JSON.parse(localStorage.getItem('abq_catalog_cache') || 'null');
+    if (Array.isArray(cachedCat) && cachedCat.length) {
+      catalog = cachedCat;
+      setTimeout(() => { document.dispatchEvent(new CustomEvent('albariq:catalog', { detail: catalog })); paintCatalogPrices(); }, 0);
+    }
+  } catch (_) {}
+
   let lastCatalogSync = 0;
   let catalogSyncInFlight = false;
   function refreshCatalogNow(force = false) {
@@ -566,6 +574,7 @@
         if (d && d.ok) {
           catalog = d.products || [];
           lastCatalogSync = Date.now();
+          try { localStorage.setItem('abq_catalog_cache', JSON.stringify(catalog)); } catch (_) {}
           document.dispatchEvent(new CustomEvent('albariq:catalog', { detail: catalog }));
           paintCatalogPrices();
         }

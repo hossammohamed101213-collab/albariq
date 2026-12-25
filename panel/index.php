@@ -20,7 +20,7 @@ header('Expires: 0');
 <link rel="apple-touch-icon" href="https://albariq.ae/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Cinzel:wght@700;800&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Cinzel:wght@700;800&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <style>
   :root {
@@ -2049,7 +2049,19 @@ $('mImageFile').onchange = async (e) => {
   if (!res.ok || !data.ok) return toast(data.error || 'Upload error');
   $('mImageUrl').value = data.url;
   $('mImagePreview').src = data.url;
-  toast(t('saved'));
+  const prodId = parseInt($('mId').value || '0', 10);
+  if (prodId > 0) {
+    const up = await api('update_product', { method: 'POST', body: { id: prodId, image_url: data.url } });
+    if (up.ok) {
+      state._dashCache = null;
+      const idx = state.products.findIndex(x => x.id === prodId);
+      if (idx >= 0 && up.data.product) state.products[idx] = up.data.product;
+      renderProductsTable();
+      toast(t('saved'));
+      return;
+    }
+  }
+  toast(state.lang === 'ar' ? 'تم رفع الصورة — اضغط حفظ لتأكيد المنتج' : 'Photo uploaded — click Save to apply');
 };
 $('saveShipRulesBtn').onclick = async () => {
   const r = await api('save_store_settings', { method: 'POST', body: {
@@ -2102,6 +2114,7 @@ $('modalForm').onsubmit = async (e) => {
   if (id) payload.id = parseInt(id, 10);
   const r = await api(id ? 'update_product' : 'create_product', { method: 'POST', body: payload });
   if (!r.ok) return toast(r.data.error || 'Error');
+  state._dashCache = null;
   $('productModal').classList.add('hidden'); toast(t('saved')); loadProducts(); loadCategories();
 };
 

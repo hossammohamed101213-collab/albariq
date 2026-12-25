@@ -520,7 +520,7 @@ switch ($action) {
         if (!wc_configured($data)) {
             json_response(['ok' => true, 'wc_configured' => false]);
         }
-        $cached = panel_cache_get('dashboard', 45);
+        $cached = panel_cache_get('dashboard', 120);
         if ($cached !== null) {
             json_response($cached);
         }
@@ -599,7 +599,7 @@ switch ($action) {
         if (!wc_configured($data)) {
             json_response(['ok' => true, 'wc_configured' => false, 'categories' => []]);
         }
-        $cachedCats = panel_cache_get('categories', 90);
+        $cachedCats = panel_cache_get('categories', 180);
         if ($cachedCats !== null) {
             json_response($cachedCats);
         }
@@ -639,7 +639,7 @@ switch ($action) {
         }
         $cacheKey = 'products_' . md5(json_encode($query));
         if (empty($query['search'])) {
-            $cachedProds = panel_cache_get($cacheKey, 45);
+            $cachedProds = panel_cache_get($cacheKey, 120);
             if ($cachedProds !== null) {
                 json_response($cachedProds);
             }
@@ -803,7 +803,7 @@ switch ($action) {
             $query['status'] = trim((string)$_GET['status']);
         }
         $ordKey = 'orders_' . md5(json_encode($query));
-        $cachedOrd = panel_cache_get($ordKey, 30);
+        $cachedOrd = panel_cache_get($ordKey, 60);
         if ($cachedOrd !== null) {
             json_response($cachedOrd);
         }
@@ -1545,7 +1545,7 @@ switch ($action) {
         if (!wc_configured($data)) {
             json_response(['ok' => true, 'products' => []]);
         }
-        $cachedCat = panel_cache_get('public_catalog', 25);
+        $cachedCat = panel_cache_get('public_catalog', 120);
         if ($cachedCat !== null) {
             json_response($cachedCat);
         }
